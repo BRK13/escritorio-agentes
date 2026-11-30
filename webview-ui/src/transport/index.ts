@@ -1,6 +1,7 @@
 import type { ServerMessage } from '../../../core/src/messages.js';
 import { isBrowserRuntime } from '../runtime.js';
 import { PostMessageTransport } from './postMessageTransport.js';
+import { webSocketPath } from './webSocketPath.js';
 import { serverToken } from './serverToken.js';
 import type { MessageTransport } from './types.js';
 import { WebSocketTransport } from './webSocketTransport.js';
@@ -19,7 +20,7 @@ function createTransport(): MessageTransport {
   // url once, so the token survives reconnects even if the address bar is later
   // cleared.
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const wsUrl = `${protocol}//${window.location.host}/ws${
+  const wsUrl = `${protocol}//${window.location.host}${webSocketPath(window.location.pathname)}${
     serverToken ? `?token=${encodeURIComponent(serverToken)}` : ''
   }`;
   const ws = new WebSocketTransport(wsUrl);
