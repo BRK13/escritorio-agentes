@@ -34,13 +34,13 @@ import {
   WILDCARD_HOSTNAMES,
 } from './constants.js';
 import { FileStateAdapter } from './fileStateAdapter.js';
+import { normalizeBasePath } from './httpServer.js';
 import {
   claudeProvider,
   copyHookScript,
   hookProviderById,
   hookProviders,
 } from './providers/index.js';
-import { normalizeBasePath } from './httpServer.js';
 import { PixelAgentsServer } from './server.js';
 import {
   defaultPtyHostSocket,

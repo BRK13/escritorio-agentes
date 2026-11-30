@@ -1,9 +1,9 @@
 import type { ServerMessage } from '../../../core/src/messages.js';
 import { isBrowserRuntime } from '../runtime.js';
 import { PostMessageTransport } from './postMessageTransport.js';
-import { webSocketPath } from './webSocketPath.js';
 import { serverToken } from './serverToken.js';
 import type { MessageTransport } from './types.js';
+import { webSocketPath } from './webSocketPath.js';
 import { WebSocketTransport } from './webSocketTransport.js';
 
 function createTransport(): MessageTransport {
