@@ -1428,15 +1428,18 @@ function scanGlobalProjectDirs(
 
   persistAgents: () => void,
 ): void {
-  const roots = hookProvider?.getAllSessionRoots?.() ?? [];
+  const roots =
+    hookProvider?.getLabeledSessionRoots?.() ??
+    (hookProvider?.getAllSessionRoots?.() ?? []).map((p) => ({ path: p, label: '' }));
   if (roots.length === 0) return;
 
-  const projectDirs: string[] = [];
+  const projectDirs: { dir: string; label: string }[] = [];
   for (const root of roots) {
     try {
-      const entries = fs.readdirSync(root, { withFileTypes: true });
+      const entries = fs.readdirSync(root.path, { withFileTypes: true });
       for (const entry of entries) {
-        if (entry.isDirectory()) projectDirs.push(path.join(root, entry.name));
+        if (entry.isDirectory())
+          projectDirs.push({ dir: path.join(root.path, entry.name), label: root.label });
       }
     } catch {
       // root missing / unreadable -> skip
@@ -1444,7 +1447,7 @@ function scanGlobalProjectDirs(
   }
 
   const now = Date.now();
-  for (const dirPath of projectDirs) {
+  for (const { dir: dirPath, label: rootLabel } of projectDirs) {
     // Skip directories already tracked by workspace scanning
     if (isTrackedProjectDir(dirPath)) continue;
 
@@ -1478,8 +1481,9 @@ function scanGlobalProjectDirs(
       }
 
       const directoryName =
-        directoryNameResolver?.({ projectDir: dirPath }) ??
-        directoryNameFromProjectDir(path.basename(dirPath));
+        rootLabel ||
+        (directoryNameResolver?.({ projectDir: dirPath }) ??
+          directoryNameFromProjectDir(path.basename(dirPath)));
       knownJsonlFiles.add(file);
       console.log(
         `[Pixel Agents] Watcher: detected global session ${path.basename(file)} (${directoryName})`,

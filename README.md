@@ -113,6 +113,20 @@ The printed URL carries a `?token=`. Without it you can watch the office in a so
 
 Only devices on your tailnet can reach it.
 
+### Escritório BRK13 (served under a path prefix)
+
+This fork is deployed at `/escritorio` behind a Traefik proxy. The server can mount everything (SPA, `/api/...`, `/ws`, `/terminal/<id>`) under a prefix:
+
+```bash
+pixel-agents --base-path /escritorio --host 0.0.0.0 --port 3100 \
+  --allowed-host <panel-domain> --no-terminal
+# or: PIXEL_AGENTS_BASE_PATH=/escritorio
+```
+
+- `GET /escritorio` redirects (302) to `/escritorio/`; without the flag nothing changes.
+- `--host 0.0.0.0` lets the proxy reach the container; `--allowed-host` is required for the privileged (token) mode behind the proxy, otherwise the page is read-only; `--no-terminal` keeps the PTY off a public host.
+- The webview derives `/ws` and `/terminal/<id>` from the directory it was served from, so the same build works at `/` or `/escritorio/`.
+
 ## Customizing the Office
 
 ### Layout

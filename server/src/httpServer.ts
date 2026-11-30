@@ -72,6 +72,25 @@ export interface HttpServerOptions {
    *  privileged standalone handshake may arrive under -- e.g. a reverse proxy's
    *  public name. See wsAuth.privilegedHostnames. */
   allowedHosts?: readonly string[];
+  /** URL prefix the service is mounted under behind a proxy that does NOT strip
+   *  it (e.g. '/escritorio'). Stripped before routing, for HTTP and WebSocket. */
+  basePath?: string;
+}
+
+/** '/escritorio/', 'escritorio' -> '/escritorio'; '' or '/' -> ''. */
+export function normalizeBasePath(raw: string | undefined): string {
+  const trimmed = (raw ?? '').trim().replace(/^\/+|\/+$/g, '');
+  return trimmed === '' ? '' : `/${trimmed}`;
+}
+
+/** Remove the mount prefix from a request url; urls outside it pass through. */
+export function stripBasePath(url: string, basePath: string): string {
+  if (basePath === '' || !url.startsWith(basePath)) return url;
+  const rest = url.slice(basePath.length);
+  if (rest === '') return '/';
+  if (rest[0] === '/') return rest;
+  if (rest[0] === '?') return `/${rest}`;
+  return url; // '/escritoriox': a different path, not under the prefix
 }
 
 /** Result of createHttpServer(). */
@@ -89,7 +108,11 @@ const startTime = Date.now();
  * framework-agnostic. If Fastify is ever replaced, only this file changes.
  */
 export async function createHttpServer(options: HttpServerOptions): Promise<HttpServerHandle> {
+  const basePath = normalizeBasePath(options.basePath);
   const app = Fastify({
+    ...(basePath
+      ? { rewriteUrl: (req: { url?: string }) => stripBasePath(req.url ?? '/', basePath) }
+      : {}),
     // Standalone logs every request. The privilege token rides `/ws?token=`
     // and `/terminal/:id?token=` handshakes, so the url is redacted before it
     // is written -- otherwise every (re)connect would put the secret in stdout
@@ -97,6 +120,19 @@ export async function createHttpServer(options: HttpServerOptions): Promise<Http
     logger: options.embedded ? false : { serializers: { req: serializeRequestForLog } },
     bodyLimit: MAX_HOOK_BODY_SIZE,
   });
+
+  if (basePath) {
+    // 'GET /escritorio' must land on '/escritorio/': the SPA's assets are
+    // relative ('./assets/...') and would otherwise resolve against '/'.
+    app.addHook('onRequest', async (request, reply) => {
+      const original = request.originalUrl;
+      if (original === basePath || original.startsWith(`${basePath}?`)) {
+        // 302, not 301: a cached permanent redirect would outlive a change of prefix.
+        if (request.method !== 'GET' && request.method !== 'HEAD') return;
+        return reply.redirect(`${basePath}/${original.slice(basePath.length)}`, 302);
+      }
+    });
+  }
 
   await app.register(fastifyCors, { origin: true });
   await app.register(fastifyWebsocket);
