@@ -25,6 +25,7 @@ import {
 } from './constants.js';
 import { conversationTitle } from './conversationTitle.js';
 import { isInheritedClaudeSessionEnv } from './sessionEnv.js';
+import { lerRaizes } from './sessionRoots.js';
 
 // ── formatToolStatus: moved from src/transcriptParser.ts ──
 
@@ -136,7 +137,12 @@ function buildLaunchCommand(
 /** Root that holds every Claude session across all workspaces. Used by the
  *  global session scanner ("Watch All Sessions"). */
 function getAllSessionRoots(): string[] {
-  return [path.join(os.homedir(), '.claude', 'projects')];
+  return lerRaizes(process.env).map((r) => r.caminho);
+}
+
+/** Same roots with their label (PIXEL_AGENTS_CLAUDE_ROOTS); '' when unlabeled. */
+function getLabeledSessionRoots(): { path: string; label: string }[] {
+  return lerRaizes(process.env).map((r) => ({ path: r.caminho, label: r.rotulo }));
 }
 
 // ── normalizeHookEvent: the single Claude-specific normalization boundary ──
@@ -343,6 +349,7 @@ export const claudeProvider: HookProvider = {
 
   getSessionDirs,
   getAllSessionRoots,
+  getLabeledSessionRoots,
   sessionFilePattern: '*.jsonl',
   buildLaunchCommand,
   isInheritedSessionEnv: isInheritedClaudeSessionEnv,

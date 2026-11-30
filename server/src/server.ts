@@ -77,6 +77,8 @@ export class PixelAgentsServer {
     packageRoot?: string;
     /** Extra privileged Host names (standalone; see wsAuth.privilegedHostnames). */
     allowedHosts?: readonly string[];
+    /** Mount prefix behind a non-stripping proxy (see HttpServerOptions.basePath). */
+    basePath?: string;
     /** Replace the persisted standalone token, revoking every URL that carried
      *  the old one. Refused while another standalone server is running: it
      *  would keep honouring the old token until it restarts. */
@@ -147,6 +149,7 @@ export class PixelAgentsServer {
       ptyManager: options?.ptyManager,
       packageRoot: options?.packageRoot,
       allowedHosts: standalone?.allowedHosts,
+      basePath: options?.basePath,
     });
 
     this.app = app;

@@ -34,6 +34,7 @@ import {
   WILDCARD_HOSTNAMES,
 } from './constants.js';
 import { FileStateAdapter } from './fileStateAdapter.js';
+import { normalizeBasePath } from './httpServer.js';
 import {
   claudeProvider,
   copyHookScript,
@@ -66,6 +67,9 @@ export interface CliArgs {
    *  specific --host, that a tokened browser session is privileged under --
    *  typically a reverse proxy's public name. See wsAuth.privilegedHostnames. */
   allowedHosts: string[];
+  /** --base-path (or PIXEL_AGENTS_BASE_PATH): URL prefix the service is served
+   *  under behind a proxy that keeps it, e.g. /escritorio. '' = served at '/'. */
+  basePath: string;
   /** --rotate-token: replace the persisted server token before starting. */
   rotateToken: boolean;
   /** --pty-host (development only): keep the agents' terminals in a separate
@@ -80,8 +84,9 @@ export interface CliArgs {
  *  place that turns a bad argument into an exit code. */
 export class CliArgsError extends Error {}
 
-export function parseArgs(argv: string[]): CliArgs {
+export function parseArgs(argv: string[], env: NodeJS.ProcessEnv = process.env): CliArgs {
   const args: CliArgs = {
+    basePath: normalizeBasePath(env.PIXEL_AGENTS_BASE_PATH),
     host: '127.0.0.1',
     terminal: true,
     allowedHosts: [],
@@ -119,6 +124,15 @@ export function parseArgs(argv: string[]): CliArgs {
       }
       args.allowedHosts.push(raw as string);
       i++;
+    } else if (argv[i] === '--base-path') {
+      const raw = argv[i + 1];
+      if (raw === undefined || /[\s?#]/.test(raw)) {
+        throw new CliArgsError(
+          'Missing or invalid value for --base-path: expected e.g. /escritorio.',
+        );
+      }
+      args.basePath = normalizeBasePath(raw);
+      i++;
     } else if (argv[i] === '--rotate-token') {
       args.rotateToken = true;
     } else if (argv[i] === '--no-terminal') {
@@ -140,6 +154,9 @@ Options:
   --allowed-host <name> Also accept the tokened URL at this host name, e.g. a
                         reverse proxy's (Tailscale Serve). Repeatable. Without
                         it, only localhost and a specific --host are privileged
+  --base-path <path>    Serve under this URL prefix, for a reverse proxy that
+                        does not strip it, e.g. /escritorio (also
+                        PIXEL_AGENTS_BASE_PATH). Default: served at /
   --rotate-token        Replace the server token. Every URL that carried the
                         old one (bookmarks, other devices) stops working
   --no-terminal         Disable the embedded terminal (watch agents only; no
@@ -427,6 +444,7 @@ async function main(): Promise<void> {
       ptyManager,
       packageRoot,
       allowedHosts: args.allowedHosts,
+      basePath: args.basePath,
       rotateToken: args.rotateToken,
     });
     currentConfig = { port: config.port, token: config.token };
@@ -505,7 +523,7 @@ async function main(): Promise<void> {
     const displayHost =
       args.host === '0.0.0.0' || args.host === '::' || args.host === '' ? '127.0.0.1' : args.host;
     console.log(
-      `\n  Pixel Agents server running at http://${displayHost}:${config.port}/?token=${config.token}\n`,
+      `\n  Pixel Agents server running at http://${displayHost}:${config.port}${args.basePath}/?token=${config.token}\n`,
     );
 
     // ── Graceful shutdown ──
