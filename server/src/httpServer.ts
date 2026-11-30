@@ -127,7 +127,9 @@ export async function createHttpServer(options: HttpServerOptions): Promise<Http
     app.addHook('onRequest', async (request, reply) => {
       const original = request.originalUrl;
       if (original === basePath || original.startsWith(`${basePath}?`)) {
-        return reply.redirect(`${basePath}/${original.slice(basePath.length)}`, 301);
+        // 302, not 301: a cached permanent redirect would outlive a change of prefix.
+        if (request.method !== 'GET' && request.method !== 'HEAD') return;
+        return reply.redirect(`${basePath}/${original.slice(basePath.length)}`, 302);
       }
     });
   }

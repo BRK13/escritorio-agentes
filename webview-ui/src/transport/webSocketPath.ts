@@ -7,3 +7,11 @@
 export function webSocketPath(pathname: string): string {
   return `${pathname.replace(/[^/]*$/, '')}ws`;
 }
+
+/**
+ * Same directory rule for any server path ('/terminal/3'): the leading slash of
+ * `serverPath` is dropped and the page directory is prepended.
+ */
+export function pageRelativePath(pathname: string, serverPath: string): string {
+  return `${pathname.replace(/[^/]*$/, '')}${serverPath.replace(/^\//, '')}`;
+}

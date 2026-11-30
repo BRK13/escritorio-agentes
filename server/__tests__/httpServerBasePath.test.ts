@@ -91,7 +91,7 @@ describe('base path (--base-path / PIXEL_AGENTS_BASE_PATH)', () => {
   it('redirects /escritorio to /escritorio/ keeping the query', async () => {
     const host = await start('/escritorio');
     const res = await fetch(`http://${host}/escritorio?token=x`, { redirect: 'manual' });
-    expect(res.status).toBe(301);
+    expect(res.status).toBe(302);
     expect(res.headers.get('location')).toBe('/escritorio/?token=x');
   });
 
