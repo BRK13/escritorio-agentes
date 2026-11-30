@@ -182,6 +182,9 @@ export interface HookProvider {
    *  Sessions". Each returned dir contains subdirs whose entries are session
    *  transcript files. Undefined = this provider doesn't support global scan. */
   getAllSessionRoots?(): string[];
+  /** Same roots with an optional label (empty = none). The label becomes the
+   *  default name (Directory label) of agents adopted from that root. */
+  getLabeledSessionRoots?(): { path: string; label: string }[];
   /** Glob pattern for session files (e.g., '*.jsonl'). */
   readonly sessionFilePattern?: string;
   /** Parse one line of a transcript file into an AgentEvent. */
