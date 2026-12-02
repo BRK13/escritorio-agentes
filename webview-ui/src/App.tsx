@@ -39,6 +39,8 @@ import { MobileShell } from './mobile/MobileShell.js';
 import { useMobileMenu } from './mobile/useMobileMenu.js';
 import { useMobileShell } from './mobile/useMobileShell.js';
 import { MusicPlayer } from './music/MusicPlayer.js';
+import { ehNosso } from './nosso/aliados.js';
+import { NossoEscritorio } from './nosso/Painel.js';
 import { OfficeCanvas } from './office/components/OfficeCanvas.js';
 import { ToolOverlay } from './office/components/ToolOverlay.js';
 import { EditorState } from './office/editor/editorState.js';
@@ -378,8 +380,14 @@ function App() {
   }, []);
 
   const { reveal: revealTerminal } = terminalDrawer;
+  const [nossoSel, setNossoSel] = useState<number | null>(null);
   const handleClick = useCallback(
     (agentId: number) => {
+      // Bonecos nossos (casa aliada, chefe): cartão próprio, sem terminal.
+      if (ehNosso(agentId)) {
+        setNossoSel(agentId);
+        return;
+      }
       // If clicked agent is a sub-agent, focus the parent's terminal instead
       const os = getOfficeState();
       const focusId = os.terminalOwnerOf(agentId);
@@ -559,6 +567,14 @@ function App() {
         showAreas={effectiveShowAreas}
         activeAreaLabel={activeAreaLabel}
         tapSelectsFirst={isMobile}
+      />
+      <NossoEscritorio
+        officeState={officeState}
+        containerRef={containerRef}
+        zoom={editor.zoom}
+        panRef={editor.panRef}
+        selecionado={nossoSel}
+        onFechar={() => setNossoSel(null)}
       />
 
       {!isDebugMode ? (

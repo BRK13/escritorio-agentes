@@ -1,0 +1,177 @@
+.nosso {
+  --n-bg: rgba(255, 250, 240, 0.92);
+  --n-fg: #2a2118;
+  --n-mut: #6b5d4d;
+  --n-brd: #c9b99f;
+  --n-ok: #2e9e5b;
+  --n-warn: #d98e04;
+  --n-bad: #d64545;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  color: var(--n-fg);
+  z-index: 30;
+}
+@media (prefers-color-scheme: dark) {
+  .nosso {
+    --n-bg: rgba(28, 24, 32, 0.92);
+    --n-fg: #f1e9d8;
+    --n-mut: #a99d8b;
+    --n-brd: #4a4153;
+  }
+}
+.nosso .n-box {
+  background: var(--n-bg);
+  border: 2px solid var(--n-brd);
+  border-radius: 4px;
+  padding: 4px 8px;
+  pointer-events: auto;
+}
+.nosso .n-top {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.nosso .n-bar {
+  display: inline-block;
+  width: 44px;
+  height: 7px;
+  background: var(--n-brd);
+  border-radius: 2px;
+  overflow: hidden;
+  vertical-align: middle;
+}
+.nosso .n-bar > i {
+  display: block;
+  height: 100%;
+}
+.nosso .n-sirene {
+  color: #fff;
+  background: var(--n-bad);
+  border-radius: 3px;
+  padding: 1px 6px;
+  animation: n-pisca 1s steps(2) infinite;
+}
+@keyframes n-pisca {
+  50% {
+    opacity: 0.55;
+  }
+}
+.nosso .n-trilho {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.nosso .n-trilho::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5px;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--n-fg) 0 6px, transparent 6px 12px);
+  opacity: 0.5;
+}
+.nosso .n-trem {
+  position: absolute;
+  left: 8px;
+  bottom: 7px;
+  white-space: nowrap;
+  font-size: 13px;
+  background: var(--n-bg);
+  padding: 0 4px;
+  border-radius: 2px;
+}
+.nosso .n-trem.n-parte {
+  animation: n-cruza 6s linear forwards;
+}
+@keyframes n-cruza {
+  from {
+    left: 8px;
+  }
+  to {
+    left: 100%;
+  }
+}
+.nosso .n-moeda {
+  position: absolute;
+  top: 44px;
+  right: 20px;
+  font-size: 22px;
+  font-weight: bold;
+  color: #d9a400;
+  animation: n-sobe 1.6s ease-out forwards;
+}
+@keyframes n-sobe {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-34px);
+    opacity: 0;
+  }
+}
+.nosso .n-nome {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  font-size: 10px;
+  line-height: 1;
+  padding: 1px 3px;
+  background: var(--n-bg);
+  border: 1px solid var(--n-brd);
+  border-radius: 2px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.nosso .n-cartao {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 44px;
+  max-width: 360px;
+  pointer-events: auto;
+}
+.nosso .n-cartao a {
+  color: inherit;
+  text-decoration: underline;
+}
+.nosso .n-btn {
+  background: none;
+  border: 1px solid var(--n-brd);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 6px;
+  cursor: pointer;
+  font: inherit;
+}
+.nosso .n-aviso {
+  color: var(--n-mut);
+}
+@media (max-width: 520px) {
+  .nosso {
+    font-size: 11px;
+  }
+  .nosso .n-bar {
+    width: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nosso .n-sirene,
+  .nosso .n-trem.n-parte,
+  .nosso .n-moeda {
+    animation: none;
+  }
+}
