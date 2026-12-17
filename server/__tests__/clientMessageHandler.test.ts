@@ -355,6 +355,27 @@ describe('clientMessageHandler: areas + carpet wire ordering', () => {
       expect(existing.agents).toEqual([1]);
     });
 
+    it('modo humano: existingAgents vazio e layout do escritório, mesmo com agente e layout salvo', () => {
+      store.set(1, createTestAgent({ id: 1, isWaiting: true }));
+      handleClientMessage(
+        { type: 'saveLayout', layout: { version: 1, marca: 'salvo' } },
+        () => {},
+        ctx,
+      );
+      const layout = { version: 1, marca: 'humano' };
+
+      handleClientMessage({ type: 'webviewReady' }, (m) => sent.push(m), {
+        ...ctx,
+        humano: { layout },
+      });
+
+      const existing = sent.find((m) => m.type === 'existingAgents') as { agents: number[] };
+      expect(existing.agents).toEqual([]);
+      const loaded = sent.find((m) => m.type === 'layoutLoaded') as { layout: unknown };
+      expect(loaded.layout).toEqual(layout);
+      expect(sent.find((m) => m.type === 'agentStatus')).toBeUndefined();
+    });
+
     it('replays agent activity after layoutLoaded so it lands on real characters', () => {
       // Two things at once, both invisible to the helper's own unit tests:
       // that handleWebviewReady calls the replay at all, and that it runs AFTER

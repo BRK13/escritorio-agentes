@@ -1,6 +1,7 @@
 // Cola com o motor: bonecos da casa aliada (os 11 do Lucas) e do chefe. Ids negativos: o resync do servidor só fecha id > 0.
 import type { OfficeState } from '../office/engine/officeState.js';
 import { type Aliado, aliadosCompletos, estadoAliado } from './escritorio.js';
+import { getModo } from './presenca/modo.js';
 
 export const ID_CHEFE = -100;
 export const idAliado = (i: number): number => -(i + 1);
@@ -18,6 +19,7 @@ export function assentosDaSala(os: OfficeState, sala: string): string[] {
 
 /** Cria (uma vez) e atualiza os bonecos. Chame a cada leitura nova. */
 export function sincronizar(os: OfficeState, recebidos: Aliado[], agora: Date): void {
+  if (getModo() !== 'agentes') return;
   const lista = aliadosCompletos(recebidos);
   const mesas = assentosDaSala(os, 'Casa aliada');
   lista.forEach((a, i) => {

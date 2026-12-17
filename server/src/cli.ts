@@ -8,6 +8,7 @@
  * Each connecting WebSocket client receives the full state on webviewReady.
  */
 
+import * as fs from 'fs';
 import * as path from 'path';
 
 import { AgentRuntime } from './agentRuntime.js';
@@ -33,6 +34,7 @@ import {
   TERMINAL_DISABLED_BY_FLAG_REASON,
   WILDCARD_HOSTNAMES,
 } from './constants.js';
+import { lerConfigEscritorio } from './escritorio/config.js';
 import { FileStateAdapter } from './fileStateAdapter.js';
 import { normalizeBasePath } from './httpServer.js';
 import {
@@ -298,6 +300,22 @@ async function main(): Promise<void> {
   const packageRoot = path.dirname(distRoot);
   const staticDir = path.join(distRoot, 'webview');
 
+  // Escritório online (modo humano): pessoas no mapa, nenhum agente. Config ou
+  // layout ruim derruba a partida em vez de subir um escritório pela metade.
+  let escritorio: ReturnType<typeof lerConfigEscritorio>;
+  try {
+    escritorio = lerConfigEscritorio(process.env);
+    if (escritorio) {
+      escritorio.layout = JSON.parse(
+        fs.readFileSync(path.join(distRoot, 'assets', 'escritorio-online-layout.json'), 'utf-8'),
+      ) as Record<string, unknown>;
+      console.log(`[Pixel Agents] Modo escritório humano: ${escritorio.pessoas.size} pessoas`);
+    }
+  } catch (err) {
+    console.error(`[Pixel Agents] ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  }
+
   // ── Load assets on startup (same pipeline as VS Code extension) ──
   // External asset directories are merged at startup too, so directories added
   // in a previous session survive a restart. buildAssetCache is the shared
@@ -352,8 +370,9 @@ async function main(): Promise<void> {
     }
 
     // Wire hook events: HTTP POST -> runtime -> hookEventHandler -> agents
+    // Modo humano: evento de hook não vira agente.
     server.onHookEvent((providerId, event) => {
-      runtime.handleHookEvent(providerId, event);
+      if (!escritorio) runtime.handleHookEvent(providerId, event);
     });
 
     // onSetHooksEnabled side effect: install/uninstall the named provider's
@@ -446,6 +465,7 @@ async function main(): Promise<void> {
       allowedHosts: args.allowedHosts,
       basePath: args.basePath,
       rotateToken: args.rotateToken,
+      escritorio: escritorio ?? undefined,
     });
     currentConfig = { port: config.port, token: config.token };
     if (args.rotateToken) {
@@ -468,7 +488,9 @@ async function main(): Promise<void> {
 
     // Install hooks on startup if the persisted setting says so — gated on the
     // one-time consent to modify ~/.claude/settings.json.
-    if (runtime.hooksEnabled.current) {
+    if (escritorio) {
+      // Modo humano: nem hooks nem varredura de sessões (bloco abaixo).
+    } else if (runtime.hooksEnabled.current) {
       let consent = getHooksConsent(claudeProvider.id) === 'granted';
       if (!consent && (await claudeProvider.areHooksInstalled())) {
         // Our hooks are already installed and already firing — a pre-consent
@@ -504,7 +526,7 @@ async function main(): Promise<void> {
 
     // Start scanning for external sessions (Claude running in user's terminal)
     const cwd = process.cwd();
-    const dirs = claudeProvider.getSessionDirs?.(cwd);
+    const dirs = escritorio ? undefined : claudeProvider.getSessionDirs?.(cwd);
     if (dirs && dirs[0]) {
       const projectDir = dirs[0];
       console.log(`[Pixel Agents] Scanning project dir: ${projectDir}`);

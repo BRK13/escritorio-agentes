@@ -17,6 +17,7 @@ import {
   SERVER_REGISTRY_PROTOCOL_VERSION,
   SERVERS_DIR,
 } from './constants.js';
+import type { ConfigEscritorio } from './escritorio/config.js';
 import { createHttpServer } from './httpServer.js';
 import type { ServerConfig, StandaloneAccess } from './serverConfig.js';
 import { isServerConfig, isServerTarget, sameStandaloneAccess } from './serverConfig.js';
@@ -83,6 +84,8 @@ export class PixelAgentsServer {
      *  the old one. Refused while another standalone server is running: it
      *  would keep honouring the old token until it restarts. */
     rotateToken?: boolean;
+    /** Escritório online (modo humano; see HttpServerOptions.escritorio). */
+    escritorio?: ConfigEscritorio;
   }): Promise<ServerConfig> {
     const embedded = options?.embedded ?? true;
     const wantsSpa = !embedded;
@@ -150,6 +153,7 @@ export class PixelAgentsServer {
       packageRoot: options?.packageRoot,
       allowedHosts: standalone?.allowedHosts,
       basePath: options?.basePath,
+      escritorio: options?.escritorio,
     });
 
     this.app = app;

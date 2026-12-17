@@ -21,6 +21,9 @@ import {
   WS_CLOSE_UNAUTHORIZED,
 } from './constants.js';
 import { applyReportedContext } from './contextUsage.js';
+import type { ConfigEscritorio } from './escritorio/config.js';
+import { identificar, WS_CLOSE_SEM_IDENTIDADE } from './escritorio/config.js';
+import { Presenca } from './escritorio/presenca.js';
 import { hookProviderById } from './providers/index.js';
 import { registerTerminalRoutes } from './terminal/terminalRoutes.js';
 import type { TerminalSessions } from './terminal/terminalSessions.js';
@@ -75,6 +78,9 @@ export interface HttpServerOptions {
   /** URL prefix the service is mounted under behind a proxy that does NOT strip
    *  it (e.g. '/escritorio'). Stripped before routing, for HTTP and WebSocket. */
   basePath?: string;
+  /** Escritório online (modo humano): liga /ws/presenca e tira os agentes do
+   *  /ws. Ausente = modo de sempre (a rota nem existe). */
+  escritorio?: ConfigEscritorio;
 }
 
 /** '/escritorio/', 'escritorio' -> '/escritorio'; '' or '/' -> ''. */
@@ -158,6 +164,7 @@ export async function createHttpServer(options: HttpServerOptions): Promise<Http
   registerHookRoute(app, options);
   registerUsageRoute(app, options);
   registerWebSocketRoute(app, options, allowedHostnames);
+  if (options.escritorio) registerPresencaRoute(app, options.escritorio);
   registerTerminalRoutes(app, {
     token: options.token,
     allowedHostnames,
@@ -311,8 +318,11 @@ function registerWebSocketRoute(
       safeSend(socket, message);
     };
 
-    store.on('agentAdded', onAgentAdded);
-    store.on('agentRemoved', onAgentRemoved);
+    // Modo humano: nenhum boneco de agente no mapa.
+    if (!options.escritorio) {
+      store.on('agentAdded', onAgentAdded);
+      store.on('agentRemoved', onAgentRemoved);
+    }
     store.on('broadcast', onBroadcast);
 
     // Handle incoming client messages
@@ -331,6 +341,7 @@ function registerWebSocketRoute(
           packageRoot: options.packageRoot,
           privileged,
           ptyManager: options.ptyManager,
+          humano: options.escritorio,
         });
       } catch {
         // Malformed JSON, ignore
@@ -342,6 +353,38 @@ function registerWebSocketRoute(
       store.off('agentRemoved', onAgentRemoved);
       store.off('broadcast', onBroadcast);
     });
+  });
+}
+
+// ── Presença (escritório online) ───────────────────────────────
+
+/** Quem está no escritório e onde. Sem token: a identidade vem do cabeçalho do
+ *  forwardAuth (escritorio/config.ts `identificar`); sem ela, 4401 antes de
+ *  qualquer byte, porque o `ola` carrega o prefixo secreto da sala Jitsi. */
+function registerPresencaRoute(app: FastifyInstance, cfg: ConfigEscritorio): void {
+  const presenca = new Presenca();
+  app.get('/ws/presenca', { websocket: true }, (socket, request) => {
+    if (!isAllowedWebSocketOrigin(request.headers.origin, request.headers.host)) {
+      socket.close(WS_CLOSE_FORBIDDEN_ORIGIN, 'forbidden origin');
+      return;
+    }
+    const pessoa = identificar(cfg, { headers: request.headers, url: request.url });
+    if (!pessoa) {
+      socket.close(WS_CLOSE_SEM_IDENTIDADE, 'sem identidade');
+      return;
+    }
+    safeSend(socket, { type: 'ola', eu: pessoa, prefixo: cfg.prefixo });
+    const sair = presenca.entrar(pessoa, (m) => safeSend(socket, m));
+
+    socket.on('message', (data: Buffer | string) => {
+      try {
+        const msg = JSON.parse(data.toString()) as Record<string, unknown>;
+        if (msg.type === 'mover') presenca.mover(pessoa.n, msg.col, msg.row);
+      } catch {
+        // Malformed JSON (or `null`), ignore
+      }
+    });
+    socket.on('close', sair);
   });
 }
 
