@@ -360,7 +360,7 @@ function registerWebSocketRoute(
 
 /** Quem está no escritório e onde. Sem token: a identidade vem do cabeçalho do
  *  forwardAuth (escritorio/config.ts `identificar`); sem ela, 4401 antes de
- *  qualquer byte, porque o `ola` carrega o prefixo secreto da sala Jitsi. */
+ *  qualquer byte, porque o `ola` carrega o link da sala do Meet. */
 function registerPresencaRoute(app: FastifyInstance, cfg: ConfigEscritorio): void {
   const presenca = new Presenca();
   app.get('/ws/presenca', { websocket: true }, (socket, request) => {
@@ -373,7 +373,7 @@ function registerPresencaRoute(app: FastifyInstance, cfg: ConfigEscritorio): voi
       socket.close(WS_CLOSE_SEM_IDENTIDADE, 'sem identidade');
       return;
     }
-    safeSend(socket, { type: 'ola', eu: pessoa, prefixo: cfg.prefixo });
+    safeSend(socket, { type: 'ola', eu: pessoa, meet: cfg.meet });
     const sair = presenca.entrar(pessoa, (m) => safeSend(socket, m));
 
     socket.on('message', (data: Buffer | string) => {

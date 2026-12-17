@@ -175,65 +175,45 @@
     animation: none;
   }
 }
-/* Escritório online: HUD de mic/vídeo e janela Jitsi (modelo.html do designer) */
+/* Escritório online: HUD da reunião (o Meet abre em outra aba; mic e vídeo ficam lá) */
 .nosso .n-hud {
   position: absolute;
   left: 6px;
   right: 6px;
   bottom: 44px;
-  display: grid;
-  grid-template-columns: 1fr min(46%, 496px) 1fr;
-  align-items: end;
-  gap: 16px;
+  display: flex;
+  justify-content: center;
 }
 .nosso .n-ctrl {
-  grid-column: 2;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
 .nosso .n-ctrl button {
   appearance: none;
-  padding: 0;
-  border: 0;
-  background: none;
+  min-height: 48px;
+  padding: 0 24px;
+  font: inherit;
+  font-size: 18px;
+  color: #fff;
+  background: #191725;
+  border: 2px solid #4a4153;
+  box-shadow: 0 4px 0 #0f0c17;
   cursor: pointer;
   pointer-events: auto;
+}
+.nosso .n-ctrl button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .nosso .n-ctrl button:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
 }
-.nosso .n-ctrl img {
-  display: block;
-  width: 100%;
-  image-rendering: pixelated;
-}
-.nosso .n-video {
-  width: min(100%, 290px);
-  aspect-ratio: 16 / 9;
-  justify-self: end;
-  background: #191725;
-  border: 2px solid #4a4153;
-  box-shadow: 0 4px 0 #0f0c17;
-  pointer-events: auto;
-}
-.nosso .n-video[hidden] {
-  display: none;
-}
-@media (max-width: 760px) {
-  .nosso .n-hud {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  .nosso .n-ctrl {
-    width: min(100%, 440px);
-  }
-  .nosso .n-ctrl button {
-    min-height: 48px;
-  }
-  .nosso .n-video {
-    width: 200px;
-  }
+.nosso .n-ctrl p {
+  margin: 0;
+  padding: 2px 8px;
+  color: #fff;
+  background: rgba(25, 23, 37, 0.8);
 }

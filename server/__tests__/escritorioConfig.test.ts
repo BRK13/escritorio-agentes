@@ -5,28 +5,31 @@ import { identificar, lerConfigEscritorio } from '../src/escritorio/config.js';
 const ENV = {
   ESCRITORIO_MODO: 'humano',
   ESCRITORIO_PESSOAS: 'B@x.test=Bruno:Bruno, l@x.test=Lucas:Lucas,lixo',
-  ESCRITORIO_JITSI_PREFIXO: 'abcdef123456',
+  ESCRITORIO_MEET_URL: 'https://meet.google.com/abc-defg-hij',
 };
 const c = lerConfigEscritorio(ENV)!;
 
 describe('lerConfigEscritorio', () => {
   it('desligado sem ESCRITORIO_MODO=humano', () => expect(lerConfigEscritorio({})).toBeNull());
 
-  it('lê pessoas, cabeçalho padrão e prefixo', () => {
+  it('lê pessoas, cabeçalho padrão e link do Meet', () => {
     expect(c.pessoas.get('b@x.test')).toEqual({ n: 0, nome: 'Bruno', sala: 'Bruno' });
     expect(c.pessoas.get('l@x.test')).toEqual({ n: 1, nome: 'Lucas', sala: 'Lucas' });
     expect(c.pessoas.size).toBe(2);
     expect(c.cabecalho).toBe('x-kronos-usuario');
-    expect(c.prefixo).toBe('abcdef123456');
+    expect(c.meet).toBe('https://meet.google.com/abc-defg-hij');
     expect(c.identidadeTeste).toBe(false);
     expect(c.layout).toBeNull();
   });
 
-  it('prefixo ausente vira aleatório não vazio; inválido lança', () => {
-    expect(lerConfigEscritorio({ ...ENV, ESCRITORIO_JITSI_PREFIXO: undefined })!.prefixo).toMatch(
-      /^[a-f0-9]{16}$/,
-    );
-    expect(() => lerConfigEscritorio({ ...ENV, ESCRITORIO_JITSI_PREFIXO: 'curto' })).toThrow();
+  it('link ausente vira vazio; fora do meet.google.com lança', () => {
+    expect(lerConfigEscritorio({ ...ENV, ESCRITORIO_MEET_URL: undefined })!.meet).toBe('');
+    for (const ruim of [
+      'javascript:alert(1)',
+      'http://meet.google.com/abc',
+      'https://meet.psiporai.com/x',
+    ])
+      expect(() => lerConfigEscritorio({ ...ENV, ESCRITORIO_MEET_URL: ruim })).toThrow();
   });
 });
 

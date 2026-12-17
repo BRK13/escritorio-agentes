@@ -4,6 +4,8 @@
 
 **Objetivo:** em `painel.krohnos.com/escritorio`, Bruno e Lucas entram com o login do painel, cada um anda com o seu boneco num mapa de três salas (Lucas, Reunião, Bruno) e, ao chegar perto do outro ou entrar na Reunião, entram na mesma sala Jitsi (`meet.psiporai.com`) com mic e vídeo; HUD com toggle de mic e de vídeo; nenhum boneco de agente no mapa.
 
+> **Mudança de 17/12 (Bruno: "o meet vai ser o meet mesmo, não jitsi"):** a chamada é o **Google Meet**, numa sala fixa em `ESCRITORIO_MEET_URL` (só `https://meet.google.com/<código>`; ausente = botão desabilitado; inválido = erro na partida), que o servidor manda no `ola` no lugar do prefixo. O Meet não entra em iframe: `reuniao.ts` abre o link numa aba nomeada ao chegar perto ou entrar na Reunião (`grupoReuniao`, a antiga `salaJitsi` sem prefixo) e o HUD tem só o botão **Entrar na reunião** e uma linha de estado. Mic e vídeo ficam nos controles do Meet. Saíram `jitsi.ts`, `ESCRITORIO_JITSI_PREFIXO`, `meet.psiporai.com` e a decisão `INICIA_LIGADO`. O texto abaixo é o plano original (Jitsi), mantido como histórico.
+
 **Arquitetura (o fluxo inteiro):**
 1. Traefik (forwardAuth do painel) entrega o cabeçalho confiável `X-Kronos-Usuario` (e-mail) em toda requisição de `/escritorio/`.
 2. `ESCRITORIO_MODO=humano` liga o modo: o `cli.ts` não instala hooks, não escaneia sessões e ignora eventos de hook; a store de agentes fica vazia.
