@@ -1,6 +1,14 @@
 import './nosso.css';
 
-import { type ReactNode, type RefObject, useEffect, useReducer, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 import type { OfficeState } from '../office/engine/officeState.js';
 import { overlayProjection } from '../office/projection.js';
@@ -13,6 +21,7 @@ import {
   formatarReais,
   totalVendasCentavos,
 } from './escritorio.js';
+import { assinarModo, getModo } from './presenca/modo.js';
 import { useEscritorio } from './useEscritorio.js';
 
 interface Props {
@@ -87,6 +96,7 @@ export function NossoEscritorio({
   const [moedas, setMoedas] = useState<number[]>([]);
   const [partiu, setPartiu] = useState(0);
   const mudo = useRef(false);
+  const modo = useSyncExternalStore(assinarModo, getModo); // sincronizar roda de novo quando sai de 'pendente'
 
   // o motor anima por rAF; aqui só reposicionamos os nomes
   useEffect(() => {
@@ -101,7 +111,7 @@ export function NossoEscritorio({
 
   useEffect(() => {
     sincronizar(officeState, dados?.aliados ?? [], new Date());
-  }, [dados, officeState]);
+  }, [dados, officeState, modo]);
 
   useEffect(() => {
     if (!eventos) return;

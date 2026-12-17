@@ -166,6 +166,7 @@ export function updateCharacter(
         }
         break;
       }
+      if (ch.ehPessoa) break; // pessoa só anda quando mandam
       // Countdown wander timer
       ch.wanderTimer -= dt;
       if (ch.wanderTimer <= 0) {

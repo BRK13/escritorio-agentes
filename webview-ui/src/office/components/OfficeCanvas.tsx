@@ -60,6 +60,8 @@ interface OfficeCanvasProps {
    *  character fires onClick (opens its terminal). Desktop keeps single-click
    *  focus with tap-again-to-deselect. */
   tapSelectsFirst?: boolean;
+  /** Escritório online: clique/toque só anda até o tile (sem seleção, sem terminal). */
+  onTileTap?: (col: number, row: number) => void;
 }
 
 export function OfficeCanvas({
@@ -80,6 +82,7 @@ export function OfficeCanvas({
   showAreas,
   activeAreaLabel,
   tapSelectsFirst = false,
+  onTileTap,
 }: OfficeCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -616,6 +619,11 @@ export function OfficeCanvas({
   // character / pet / seat interaction.
   const performTap = useCallback(
     (clientX: number, clientY: number) => {
+      if (onTileTap) {
+        const t = screenToTile(clientX, clientY);
+        if (t) onTileTap(t.col, t.row);
+        return;
+      }
       const pos = screenToWorld(clientX, clientY);
       if (!pos) return;
 
@@ -696,7 +704,7 @@ export function OfficeCanvas({
         officeState.cameraFollowId = null;
       }
     },
-    [officeState, onClick, screenToWorld, screenToTile, tapSelectsFirst],
+    [officeState, onClick, screenToWorld, screenToTile, tapSelectsFirst, onTileTap],
   );
 
   const handleClick = useCallback(

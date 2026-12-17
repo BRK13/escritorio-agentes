@@ -41,6 +41,8 @@ import { useMobileShell } from './mobile/useMobileShell.js';
 import { MusicPlayer } from './music/MusicPlayer.js';
 import { ehNosso } from './nosso/aliados.js';
 import { NossoEscritorio } from './nosso/Painel.js';
+import { PresencaEscritorio } from './nosso/presenca/Presenca.js';
+import { usePresenca } from './nosso/presenca/usePresenca.js';
 import { OfficeCanvas } from './office/components/OfficeCanvas.js';
 import { ToolOverlay } from './office/components/ToolOverlay.js';
 import { EditorState } from './office/editor/editorState.js';
@@ -381,6 +383,7 @@ function App() {
 
   const { reveal: revealTerminal } = terminalDrawer;
   const [nossoSel, setNossoSel] = useState<number | null>(null);
+  const presenca = usePresenca(getOfficeState(), layoutReady);
   const handleClick = useCallback(
     (agentId: number) => {
       // Bonecos nossos (casa aliada, chefe): cartão próprio, sem terminal.
@@ -567,6 +570,7 @@ function App() {
         showAreas={effectiveShowAreas}
         activeAreaLabel={activeAreaLabel}
         tapSelectsFirst={isMobile}
+        onTileTap={presenca.eu ? presenca.andarPara : undefined}
       />
       <NossoEscritorio
         officeState={officeState}
@@ -575,6 +579,13 @@ function App() {
         panRef={editor.panRef}
         selecionado={nossoSel}
         onFechar={() => setNossoSel(null)}
+      />
+      <PresencaEscritorio
+        presenca={presenca}
+        officeState={officeState}
+        containerRef={containerRef}
+        zoom={editor.zoom}
+        panRef={editor.panRef}
       />
 
       {!isDebugMode ? (

@@ -246,6 +246,8 @@ export interface Character extends Blinker {
    *  per-consumer guard reads this flag. It exists for the render/e2e snapshot
    *  (testHooks.getCharacters) to tell the greeter from agents. */
   isGreeter?: boolean;
+  /** Pessoa do escritório online (Bruno, Lucas): anda só quando mandam, nunca vagueia. */
+  ehPessoa?: boolean;
 
   // -- Agent Teams --
   /** Team name this agent belongs to */

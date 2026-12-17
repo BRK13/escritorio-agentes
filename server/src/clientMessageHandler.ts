@@ -96,6 +96,9 @@ export interface ClientMessageContext {
   /** PTY terminals for standalone-launched agents. Absent in VS Code embedded
    *  mode, where the editor owns terminal lifecycle. */
   ptyManager?: TerminalSessions;
+  /** Escritório online (modo humano): nenhum agente no mapa e o layout do
+   *  escritório no lugar do layout.json salvo. Ausente = modo de sempre. */
+  humano?: { layout: Record<string, unknown> | null };
 }
 
 // ── Setting key constants (mirror adapters/vscode/constants.ts) ──
@@ -718,7 +721,7 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
   }
 
   // 5. Restore persisted external agents (standalone only; VS Code handles its own restore)
-  runtime?.restoreExternalAgents();
+  if (!ctx.humano) runtime?.restoreExternalAgents();
 
   // 6. Existing agents (either just restored, or from VS Code adapter if present)
   const agentIds: number[] = [];
@@ -726,7 +729,7 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
   const externalAgents: Record<number, boolean> = {};
   const persistedSeats = adapter?.loadSeats() ?? {};
   const agentMeta: Record<number, { palette?: number; repeat?: number; seatId?: string }> = {};
-  for (const [id, agent] of store) {
+  for (const [id, agent] of ctx.humano ? [] : store) {
     agentIds.push(id);
     if (agent.directoryName) {
       directoryNames[id] = agent.directoryName;
@@ -753,13 +756,16 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
 
   // 7. Layout last (see step 3): flushes the webview's buffered existingAgents
   // into characters once seats are rebuilt.
-  const savedLayout = readLayoutFromFile();
-  send({ type: 'layoutLoaded', layout: savedLayout ?? cache?.defaultLayout ?? null });
+  // Modo humano: um layout.json salvo esconderia o mapa do escritório.
+  const layout = ctx.humano
+    ? ctx.humano.layout
+    : (readLayoutFromFile() ?? cache?.defaultLayout ?? null);
+  send({ type: 'layoutLoaded', layout });
 
   // 8. Agent state, AFTER layoutLoaded -- the characters they target only
   // exist once the layout flush creates them. Without this a reconnecting
   // client shows bare characters until each agent takes another turn.
-  resendAgentActivity(send, store);
+  if (!ctx.humano) resendAgentActivity(send, store);
 
   // 9. Re-announce live terminals AFTER existingAgents, so a browser that
   // reloaded (or a second tab) rebuilds its drawer tabs. The PTY outlives the
