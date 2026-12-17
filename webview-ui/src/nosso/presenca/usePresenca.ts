@@ -13,7 +13,7 @@ type Eu = { n: number; nome: string; sala: string };
 export interface EstadoPresenca {
   eu: Eu | null; // null = espectador ou modo antigo
   pessoas: Pessoa[];
-  prefixo: string;
+  meet: string; // link fixo do Google Meet; '' = sem reunião configurada
   andarPara(col: number, row: number): void;
 }
 
@@ -43,7 +43,7 @@ function editando(alvo: EventTarget | null): boolean {
 export function usePresenca(os: OfficeState, layoutPronto: boolean): EstadoPresenca {
   const [eu, setEu] = useState<Eu | null>(null);
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
-  const [prefixo, setPrefixo] = useState('');
+  const [meet, setMeet] = useState('');
   const wsRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export function usePresenca(os: OfficeState, layoutPronto: boolean): EstadoPrese
       const ws = new WebSocket(urlPresenca());
       wsRef.current = ws;
       ws.onmessage = (e: MessageEvent) => {
-        let m: { type?: unknown; eu?: Eu; prefixo?: string; pessoas?: Pessoa[] };
+        let m: { type?: unknown; eu?: Eu; meet?: string; pessoas?: Pessoa[] };
         try {
           m = JSON.parse(String(e.data));
         } catch {
@@ -73,7 +73,7 @@ export function usePresenca(os: OfficeState, layoutPronto: boolean): EstadoPrese
           setModo('humano');
           varrerAgentes(os);
           setEu(m.eu);
-          setPrefixo(m.prefixo ?? '');
+          setMeet(m.meet ?? '');
         } else if (m.type === 'pessoas' && meu && Array.isArray(m.pessoas)) {
           const lista = m.pessoas;
           const n = meu.n;
@@ -135,5 +135,5 @@ export function usePresenca(os: OfficeState, layoutPronto: boolean): EstadoPrese
     return () => window.removeEventListener('keydown', tecla);
   }, [eu, os, andarPara]);
 
-  return { eu, pessoas, prefixo, andarPara };
+  return { eu, pessoas, meet, andarPara };
 }

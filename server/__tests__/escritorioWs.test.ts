@@ -73,7 +73,7 @@ const cfg = () =>
   lerConfigEscritorio({
     ESCRITORIO_MODO: 'humano',
     ESCRITORIO_PESSOAS: 'b@x.test=Bruno:Bruno,l@x.test=Lucas:Lucas',
-    ESCRITORIO_JITSI_PREFIXO: 'abcdef123456',
+    ESCRITORIO_MEET_URL: 'https://meet.google.com/abc-defg-hij',
   })!;
 
 describe('escritório online: /ws/presenca e /ws no modo humano', () => {
@@ -108,14 +108,14 @@ describe('escritório online: /ws/presenca e /ws no modo humano', () => {
   const bruno = { 'x-kronos-usuario': 'b@x.test' };
   const lucas = { 'x-kronos-usuario': 'L@x.test' };
 
-  it('com o cabeçalho: recebe ola com a pessoa e o prefixo', async () => {
+  it('com o cabeçalho: recebe ola com a pessoa e o link do Meet', async () => {
     const port = await subir();
     const c = await abrir(port, '/ws/presenca', bruno);
     expect(c.accepted).toBe(true);
     expect(c.msgs[0]).toEqual({
       type: 'ola',
       eu: { n: 0, nome: 'Bruno', sala: 'Bruno' },
-      prefixo: 'abcdef123456',
+      meet: 'https://meet.google.com/abc-defg-hij',
     });
     expect(c.msgs[1]).toEqual({ type: 'pessoas', pessoas: [] });
   });

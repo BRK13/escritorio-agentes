@@ -18,17 +18,12 @@ export function areaEm(mapa: Mapa, col: number, row: number): string | null {
   return rotulo ? chave(rotulo) : null;
 }
 
-/** Sala Jitsi de `eu`: Reunião, grupo de perto na mesma área, ou null. Igual em todos os clientes. */
-export function salaJitsi(
-  eu: number,
-  pessoas: Pessoa[],
-  mapa: Mapa,
-  prefixo: string,
-): string | null {
+/** Grupo de `eu` para a reunião: 'reuniao', os números de quem está perto na mesma área ('0-1'), ou null. */
+export function grupoReuniao(eu: number, pessoas: Pessoa[], mapa: Mapa): string | null {
   const minha = pessoas.find((p) => p.n === eu);
   if (!minha) return null;
   const area = areaEm(mapa, minha.col, minha.row);
-  if (area === AREA_REUNIAO) return `${prefixo}-reuniao`;
+  if (area === AREA_REUNIAO) return AREA_REUNIAO;
   // mesma área (nunca a Reunião aqui) impede chamada através da parede
   const vizinhos = pessoas.filter((p) => areaEm(mapa, p.col, p.row) === area);
   const grupo = [minha];
@@ -40,8 +35,8 @@ export function salaJitsi(
     }
   }
   if (grupo.length < 2) return null;
-  return `${prefixo}-${grupo
+  return grupo
     .map((p) => p.n)
     .sort((a, b) => a - b)
-    .join('-')}`;
+    .join('-');
 }

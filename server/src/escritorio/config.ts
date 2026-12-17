@@ -3,8 +3,6 @@
  * Puro: lê um env e uma requisição já recebida; sem Fastify, sem I/O.
  */
 
-import * as crypto from 'crypto';
-
 import { isLoopbackHost } from '../wsAuth.js';
 
 export const WS_CLOSE_SEM_IDENTIDADE = 4401;
@@ -18,12 +16,13 @@ export interface PessoaCfg {
 export interface ConfigEscritorio {
   pessoas: ReadonlyMap<string, PessoaCfg>; // chave: e-mail minúsculo, sem espaços
   cabecalho: string; // minúsculo
-  prefixo: string;
+  meet: string; // link fixo do Google Meet; '' = sem reunião configurada
   identidadeTeste: boolean;
   layout: Record<string, unknown> | null; // null aqui; o cli.ts preenche
 }
 
-const PREFIXO_VALIDO = /^[A-Za-z0-9]{12,}$/;
+// só o Meet: o cliente abre este link numa aba nova
+const MEET_VALIDO = /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/;
 
 /** `email=Nome:sala,...`; entrada sem `=` ou sem `:` é pulada e `n` conta só as válidas. */
 function lerPessoas(texto: string): Map<string, PessoaCfg> {
@@ -41,18 +40,18 @@ function lerPessoas(texto: string): Map<string, PessoaCfg> {
   return pessoas;
 }
 
-/** null quando ESCRITORIO_MODO !== 'humano'. Lança Error se ESCRITORIO_JITSI_PREFIXO vier fora de ^[A-Za-z0-9]{12,}$. */
+/** null quando ESCRITORIO_MODO !== 'humano'. Lança Error se ESCRITORIO_MEET_URL não for https://meet.google.com/<código>. */
 export function lerConfigEscritorio(env: NodeJS.ProcessEnv): ConfigEscritorio | null {
   if (env.ESCRITORIO_MODO !== 'humano') return null;
-  const prefixo = env.ESCRITORIO_JITSI_PREFIXO ?? crypto.randomBytes(8).toString('hex');
-  // Não cita o valor: o prefixo é o segredo da sala Jitsi.
-  if (!PREFIXO_VALIDO.test(prefixo)) {
-    throw new Error('ESCRITORIO_JITSI_PREFIXO inválido: use ^[A-Za-z0-9]{12,}$');
+  const meet = env.ESCRITORIO_MEET_URL?.trim() ?? '';
+  // Não cita o valor: o link é o acesso à sala.
+  if (meet && !MEET_VALIDO.test(meet)) {
+    throw new Error('ESCRITORIO_MEET_URL inválido: use https://meet.google.com/<código>');
   }
   return {
     pessoas: lerPessoas(env.ESCRITORIO_PESSOAS ?? ''),
     cabecalho: (env.ESCRITORIO_CABECALHO_USUARIO ?? 'x-kronos-usuario').toLowerCase(),
-    prefixo,
+    meet,
     identidadeTeste: env.ESCRITORIO_IDENTIDADE_TESTE === '1',
     layout: null,
   };
