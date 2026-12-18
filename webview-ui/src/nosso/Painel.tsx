@@ -14,7 +14,7 @@ import type { OfficeState } from '../office/engine/officeState.js';
 import { overlayProjection } from '../office/projection.js';
 import { sincronizar } from './aliados.js';
 import { energia, formatarReais, totalVendasCentavos } from './escritorio.js';
-import { nomeCurto, ocupantes, placaPx } from './estacoes.js';
+import { ajustePlaca, ocupantes, placaPx } from './estacoes.js';
 import { assinarModo, getModo } from './presenca/modo.js';
 import { useEquipeB, useEscritorio } from './useEscritorio.js';
 
@@ -48,6 +48,21 @@ function bipe(): void {
   } catch {
     /* sem áudio liberado: a moeda segue sem som */
   }
+}
+
+const medidas = new Map<string, number>();
+let ctxMedida: CanvasRenderingContext2D | null | undefined;
+/** Largura do texto na fonte da placa (bold 6px Arial), medida a 60 px para não sofrer arredondamento. */
+function medirPlaca(texto: string): number {
+  let w = medidas.get(texto);
+  if (w === undefined) {
+    ctxMedida ??= document.createElement('canvas').getContext('2d');
+    if (!ctxMedida) return texto.length * 4; // sem canvas: estimativa larga, cai na forma curta
+    ctxMedida.font = 'bold 60px Arial, sans-serif';
+    w = ctxMedida.measureText(texto).width / 10;
+    medidas.set(texto, w);
+  }
+  return w;
 }
 
 const rotuloEstado: Record<string, string> = {
@@ -127,13 +142,14 @@ export function NossoEscritorio({
     const dpr = window.devicePixelRatio || 1;
     const p = overlayProjection(layout, el.getBoundingClientRect(), zoom, panRef.current, dpr);
     // fonte do modelo (6 px de mapa, teto 19) em px de tela: zoom é px do aparelho
-    const fontSize = Math.min(19, Math.floor(6 * zoom)) / dpr;
+    const fonte6 = Math.min(19, Math.floor(6 * zoom)) / dpr;
     placas = lista.map((o) => {
       const r = placaPx(layout, o.estacao.chave);
       // sem boneco sentado a mesa fica só com o número
       if (!r || !officeState.characters.has(o.id)) return null;
       const left = p.toScreenX(r.x);
       const top = p.toScreenY(r.y);
+      const { texto, fonte } = ajustePlaca(o.nome, medirPlaca);
       return (
         <span
           key={o.id}
@@ -144,10 +160,10 @@ export function NossoEscritorio({
             top,
             width: p.toScreenX(r.x + r.w) - left,
             height: p.toScreenY(r.y + r.h) - top,
-            fontSize,
+            fontSize: (fonte6 * fonte) / 6,
           }}
         >
-          {nomeCurto(o.nome)}
+          {texto}
         </span>
       );
     });

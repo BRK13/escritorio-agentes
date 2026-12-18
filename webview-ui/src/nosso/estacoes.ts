@@ -80,3 +80,20 @@ export function placaPx(
   const mesa = layout.furniture.find((f) => f.uid === 'desk-' + chave);
   return mesa ? { x: mesa.col * TILE_SIZE + 2, y: mesa.row * TILE_SIZE + 18, w: 28, h: 7 } : null;
 }
+
+/**
+ * Fonte (px de mapa) e texto da placa: fonte 6 se couber em 26 px (28 menos 1 de cada lado); senão reduz
+ * até 4; abaixo disso, forma curta com reticências. `medir` dá a largura do texto na fonte 6.
+ */
+export function ajustePlaca(
+  nome: string,
+  medir: (texto: string) => number,
+): { texto: string; fonte: number } {
+  const LARGURA = 26;
+  const w = medir(nome);
+  if (w <= LARGURA) return { texto: nome, fonte: 6 };
+  if ((w * 4) / 6 <= LARGURA) return { texto: nome, fonte: (6 * LARGURA) / w };
+  let k = nome.length - 1;
+  while (k > 1 && (medir(nome.slice(0, k) + '…') * 4) / 6 > LARGURA) k--;
+  return { texto: nome.slice(0, k) + '…', fonte: 4 };
+}

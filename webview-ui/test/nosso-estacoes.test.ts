@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { sincronizar } from '../src/nosso/aliados.js';
 import {
+  ajustePlaca,
   ESTACOES,
   idDaEstacao,
   IDS_EQUIPE,
@@ -109,6 +110,28 @@ describe('nosso/estacoes', () => {
     expect(placaPx(layout, 'A01')).toEqual({ x: 1 * 16 + 2, y: 16 * 16 + 18, w: 28, h: 7 });
     expect(placaPx(layout, 'B11')).toEqual({ x: 23 * 16 + 2, y: 26 * 16 + 18, w: 28, h: 7 });
     expect(placaPx(layout, 'Z99')).toBeNull();
+  });
+
+  it('ajustePlaca: cabe em 26 px de mapa sem cortar letra', () => {
+    const medir = (t: string) => t.length * 3.5; // 3,5 px por letra na fonte 6
+    expect(ajustePlaca('Utu', medir)).toEqual({ texto: 'Utu', fonte: 6 });
+    const longo = ajustePlaca('Enheduanna', medir); // 35 px na fonte 6
+    expect(longo.texto).toBe('Enheduanna');
+    expect(longo.fonte).toBeLessThan(6);
+    expect(longo.fonte).toBeGreaterThanOrEqual(4);
+    expect((medir(longo.texto) * longo.fonte) / 6).toBeLessThanOrEqual(26);
+    const extremo = ajustePlaca('Muito comprido demais', medir);
+    expect(extremo.fonte).toBe(4);
+    expect(extremo.texto.endsWith('…')).toBe(true);
+    expect((medir(extremo.texto) * 4) / 6).toBeLessThanOrEqual(26);
+  });
+
+  it('primeiro sub-agente não usa id de estação', () => {
+    const os = new OfficeState();
+    os.addAgent(1);
+    const sub = os.addSubagent(1, 't1');
+    expect(sub).toBeLessThan(-22);
+    expect(IDS_EQUIPE).not.toContain(sub);
   });
 
   it('nomeCurto', () => {
