@@ -61,7 +61,7 @@ export function useEquipeB(url = './equipe.json', intervaloMs: number = INTERVAL
         const novo: unknown = await r.json();
         if (vivo) setCorpo(novo);
       } catch {
-        if (vivo) setCorpo(null);
+        // mantém o último dado: o servidor já marca todos parados se o arquivo do exportador estiver velho
       }
     };
     void ler();

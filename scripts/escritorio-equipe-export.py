@@ -33,8 +33,12 @@ def main():
         assert estado(True, True) == "trabalhando"
         print("ok")
         return
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
+    if sys.argv[1:] in (["--help"], ["-h"]):
+        print(__doc__)
+        return
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
+        print(__doc__, file=sys.stderr)
+        sys.exit(2)
     saida = os.path.abspath(sys.argv[1])
     os.makedirs(os.path.dirname(saida), exist_ok=True)
     doc = {"em": datetime.now(timezone.utc).isoformat(timespec="seconds"), "agentes": ler()}
