@@ -27,7 +27,13 @@ export function aplicarPessoas(os: OfficeState, pessoas: Pessoa[], eu: number | 
     const id = idPessoa(p.n);
     const ch = os.characters.get(id);
     if (!ch) {
-      const novo = createCharacter(id, p.n % Math.max(1, getLoadedCharacterCount()), null, null, 0);
+      const novo = createCharacter(
+        id,
+        (p.boneco ?? p.n) % Math.max(1, getLoadedCharacterCount()),
+        null,
+        null,
+        0,
+      );
       porNoTile(novo, p.col, p.row);
       novo.state = CharacterState.IDLE;
       novo.isActive = false;

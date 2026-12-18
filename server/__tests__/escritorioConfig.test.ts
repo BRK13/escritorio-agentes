@@ -4,7 +4,7 @@ import { identificar, lerConfigEscritorio } from '../src/escritorio/config.js';
 
 const ENV = {
   ESCRITORIO_MODO: 'humano',
-  ESCRITORIO_PESSOAS: 'B@x.test=Bruno:Bruno, l@x.test=Lucas:Lucas,lixo',
+  ESCRITORIO_PESSOAS: 'B@x.test=Bruno:Bruno, l@x.test=Lucas:Lucas:2,lixo,y@x.test=Yo:Yo:abc',
   ESCRITORIO_MEET_URL: 'https://meet.google.com/abc-defg-hij',
 };
 const c = lerConfigEscritorio(ENV)!;
@@ -13,9 +13,10 @@ describe('lerConfigEscritorio', () => {
   it('desligado sem ESCRITORIO_MODO=humano', () => expect(lerConfigEscritorio({})).toBeNull());
 
   it('lê pessoas, cabeçalho padrão e link do Meet', () => {
-    expect(c.pessoas.get('b@x.test')).toEqual({ n: 0, nome: 'Bruno', sala: 'Bruno' });
-    expect(c.pessoas.get('l@x.test')).toEqual({ n: 1, nome: 'Lucas', sala: 'Lucas' });
-    expect(c.pessoas.size).toBe(2);
+    expect(c.pessoas.get('b@x.test')).toEqual({ n: 0, nome: 'Bruno', sala: 'Bruno', boneco: 0 });
+    expect(c.pessoas.get('l@x.test')).toEqual({ n: 1, nome: 'Lucas', sala: 'Lucas', boneco: 2 });
+    expect(c.pessoas.get('y@x.test')!.boneco).toBe(2); // inválido cai no n
+    expect(c.pessoas.size).toBe(3);
     expect(c.cabecalho).toBe('x-kronos-usuario');
     expect(c.meet).toBe('https://meet.google.com/abc-defg-hij');
     expect(c.identidadeTeste).toBe(false);

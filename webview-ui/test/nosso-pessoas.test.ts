@@ -13,6 +13,7 @@ import {
 } from '../src/nosso/presenca/pessoas.js';
 import type { Pessoa } from '../src/nosso/presenca/tipos.js';
 import { OfficeState } from '../src/office/engine/officeState.js';
+import { getLoadedCharacterCount } from '../src/office/sprites/spriteData.js';
 import type { OfficeLayout } from '../src/office/types.js';
 
 const layout = JSON.parse(
@@ -78,6 +79,13 @@ describe('nosso/presenca/pessoas', () => {
       true,
     ]);
     expect([...os.seats.values()].some((s) => s.assigned)).toBe(false);
+  });
+
+  it('boneco escolhido manda no personagem; sem escolha vale o n', () => {
+    aplicarPessoas(os, [{ ...pe(1, 5, 7), boneco: 2 }, pe(0, 23, 7)], null);
+    const qtd = Math.max(1, getLoadedCharacterCount());
+    expect(os.characters.get(idPessoa(1))!.palette).toBe(2 % qtd);
+    expect(os.characters.get(idPessoa(0))!.palette).toBe(0);
   });
 
   it('pessoa remota anda até o novo destino e nunca vagueia', () => {
