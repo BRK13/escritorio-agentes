@@ -30,6 +30,7 @@ const catalog = [
   a('SOFA_FRONT', 'chairs', 2, 1),
   a('DESK_FRONT', 'desks', 3, 2, 1),
   a('TABLE_FRONT', 'desks', 3, 4, 1),
+  a('WORK_DESK', 'desks', 3, 2),
 ];
 
 beforeAll(() => {
@@ -56,17 +57,14 @@ function ir(de: [number, number], para: [number, number]) {
 
 describe('nosso/presenca/assentos', () => {
   it('sem liberarAssentos a cadeira bloqueia (modo antigo)', () => {
-    expect(ir([4, 7], [4, 5]).andou).toBe(false);
+    expect(ir([4, 2], [4, 3]).andou).toBe(false);
   });
 
   it('atravessa cadeira/sofá', () => {
     liberarAssentos(os);
-    expect(ir([4, 7], [4, 5])).toEqual({
+    expect(ir([4, 2], [4, 3])).toEqual({
       andou: true,
-      path: [
-        { col: 4, row: 6 },
-        { col: 4, row: 5 },
-      ],
+      path: [{ col: 4, row: 3 }],
     });
     expect(ir([1, 8], [4, 8])).toEqual({
       andou: true,
@@ -80,7 +78,7 @@ describe('nosso/presenca/assentos', () => {
 
   it('mesa bloqueia', () => {
     liberarAssentos(os);
-    expect(ir([4, 5], [4, 4]).andou).toBe(false);
+    expect(ir([4, 3], [4, 4]).andou).toBe(false);
     expect(ir([14, 5], [14, 6]).andou).toBe(false);
     expect(os.blockedTiles.has('4,4')).toBe(true);
   });
@@ -88,9 +86,9 @@ describe('nosso/presenca/assentos', () => {
   it('vale de novo depois de recarregar o layout', () => {
     liberarAssentos(os);
     os.rebuildFromLayout(structuredClone(layout));
-    expect(ir([4, 7], [4, 5]).andou).toBe(false);
+    expect(ir([4, 2], [4, 3]).andou).toBe(false);
     liberarAssentos(os);
     liberarAssentos(os);
-    expect(ir([4, 7], [4, 5]).andou).toBe(true);
+    expect(ir([4, 2], [4, 3]).andou).toBe(true);
   });
 });
