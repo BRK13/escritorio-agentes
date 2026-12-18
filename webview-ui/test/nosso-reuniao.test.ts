@@ -1,3 +1,5 @@
+/// <reference lib="dom" /> // o teste importa reuniao.ts (usa window) no projeto node, que não tem a lib DOM
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { Reuniao } from '../src/nosso/presenca/reuniao.js';
