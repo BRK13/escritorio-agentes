@@ -12,17 +12,11 @@ import {
 
 import type { OfficeState } from '../office/engine/officeState.js';
 import { overlayProjection } from '../office/projection.js';
-import { ID_CHEFE, idAliado, sincronizar, tileDaSala } from './aliados.js';
-import {
-  type Aliado,
-  aliadosCompletos,
-  energia,
-  estadoAliado,
-  formatarReais,
-  totalVendasCentavos,
-} from './escritorio.js';
+import { sincronizar } from './aliados.js';
+import { energia, estadoAliado, formatarReais, totalVendasCentavos } from './escritorio.js';
+import { ocupantes } from './estacoes.js';
 import { assinarModo, getModo } from './presenca/modo.js';
-import { useEscritorio } from './useEscritorio.js';
+import { useEquipeB, useEscritorio } from './useEscritorio.js';
 
 interface Props {
   officeState: OfficeState;
@@ -92,6 +86,7 @@ export function NossoEscritorio({
   url,
 }: Props) {
   const { dados, eventos, fora } = useEscritorio(url);
+  const equipeB = useEquipeB();
   const [, tick] = useReducer((n: number) => n + 1, 0);
   const [moedas, setMoedas] = useState<number[]>([]);
   const [partiu, setPartiu] = useState(0);
@@ -110,8 +105,8 @@ export function NossoEscritorio({
   }, []);
 
   useEffect(() => {
-    sincronizar(officeState, dados?.aliados ?? [], new Date());
-  }, [dados, officeState, modo]);
+    sincronizar(officeState, ocupantes(dados?.aliados ?? [], equipeB, new Date()));
+  }, [dados, equipeB, officeState, modo]);
 
   useEffect(() => {
     if (!eventos) return;
@@ -120,17 +115,12 @@ export function NossoEscritorio({
       const t0 = Date.now();
       setMoedas((m) => [...m, ...eventos.vendasNovas.map((_, i) => t0 + i)]);
       if (!mudo.current) bipe();
-      const alvo = tileDaSala(officeState, 'Vendas');
-      if (alvo) officeState.walkToTile(ID_CHEFE, alvo.col, alvo.row);
-      setTimeout(() => {
-        if (officeState.characters.get(ID_CHEFE)?.seatId) officeState.sendToSeat(ID_CHEFE);
-      }, 20000);
     }
-  }, [eventos, officeState]);
+  }, [eventos]);
 
   const el = containerRef.current;
   const agora = new Date();
-  const lista: Aliado[] = aliadosCompletos(dados?.aliados ?? []);
+  const lista = ocupantes(dados?.aliados ?? [], equipeB, agora);
   let nomes: ReactNode = null;
   if (el) {
     const p = overlayProjection(
@@ -140,29 +130,26 @@ export function NossoEscritorio({
       panRef.current,
       window.devicePixelRatio || 1,
     );
-    nomes = lista.map((a, i) => {
-      const ch = officeState.characters.get(idAliado(i));
+    nomes = lista.map((o) => {
+      const ch = officeState.characters.get(o.id);
       if (!ch) return null;
-      const est = estadoAliado(a, agora);
       return (
         <span
-          key={a.agente}
+          key={o.id}
           className="n-nome"
           style={{ left: p.toScreenX(ch.x), top: p.toScreenY(ch.y) - 22 * zoom }}
         >
-          {a.agente}
-          {est === 'cochilando' ? ' zZ' : ''}
+          {o.nome}
+          {o.estado === 'cochilando' ? ' zZ' : ''}
         </span>
       );
     });
   }
 
   const vendas = dados?.vendas_hoje ?? [];
-  const ali =
-    selecionado != null && selecionado <= -1 && selecionado >= -11 ? lista[-selecionado - 1] : null;
+  const ali = lista.find((o) => o.id === selecionado)?.aliado;
   const trem = dados?.trem;
   const gem = dados?.gemini;
-  const cartaoChefe = selecionado === ID_CHEFE;
 
   return (
     <div className="nosso" data-testid="nosso">
@@ -223,38 +210,31 @@ export function NossoEscritorio({
             : 'sem trem na estação'}
         </span>
       </div>
-      {(ali || cartaoChefe) && (
+      {ali && (
         <div className="n-box n-cartao" data-testid="cartao">
-          {ali ? (
-            <>
-              <strong>{ali.agente}</strong> · {rotuloEstado[estadoAliado(ali, agora)]}
-              <div>{ali.tarefa || 'sem tarefa informada'}</div>
-              {ali.issue ? (
-                <div>
-                  <a href={ali.issue.url} target="_blank" rel="noreferrer">
-                    {ali.issue.id}
-                  </a>
-                </div>
-              ) : null}
-              {ali.pr ? (
-                <div>
-                  <a href={ali.pr.url} target="_blank" rel="noreferrer">
-                    PR #{ali.pr.numero}
-                  </a>
-                </div>
-              ) : null}
-              <div className="n-aviso">
-                {ali.recado
-                  ? `último recado: ${ali.recado}`
-                  : `recados 24h (casa do Lucas): ${dados?.lucas.recados_24h ?? 0}`}
+          <>
+            <strong>{ali.agente}</strong> · {rotuloEstado[estadoAliado(ali, agora)]}
+            <div>{ali.tarefa || 'sem tarefa informada'}</div>
+            {ali.issue ? (
+              <div>
+                <a href={ali.issue.url} target="_blank" rel="noreferrer">
+                  {ali.issue.id}
+                </a>
               </div>
-            </>
-          ) : (
-            <>
-              <strong>Chefe (orquestrador)</strong>
-              <div>fila: {dados?.fila ?? 0}</div>
-            </>
-          )}
+            ) : null}
+            {ali.pr ? (
+              <div>
+                <a href={ali.pr.url} target="_blank" rel="noreferrer">
+                  PR #{ali.pr.numero}
+                </a>
+              </div>
+            ) : null}
+            <div className="n-aviso">
+              {ali.recado
+                ? `último recado: ${ali.recado}`
+                : `recados 24h (casa do Lucas): ${dados?.lucas.recados_24h ?? 0}`}
+            </div>
+          </>
           <button type="button" className="n-btn" onClick={onFechar}>
             fechar
           </button>

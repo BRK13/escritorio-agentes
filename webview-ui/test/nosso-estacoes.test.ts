@@ -1,18 +1,13 @@
 import { readFileSync } from 'node:fs';
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
-import { Direction } from '../src/office/types.js';
-import {
-  ESTACOES,
-  idDaEstacao,
-  IDS_EQUIPE,
-  nomeCurto,
-  ocupantes,
-} from '../src/nosso/estacoes.js';
-import { buildDynamicCatalog } from '../src/office/layout/furnitureCatalog.js';
+import { sincronizar } from '../src/nosso/aliados.js';
+import { ESTACOES, idDaEstacao, IDS_EQUIPE, nomeCurto, ocupantes } from '../src/nosso/estacoes.js';
+import { setModo } from '../src/nosso/presenca/modo.js';
 import { OfficeState } from '../src/office/engine/officeState.js';
-import type { OfficeLayout } from '../src/office/types.js';
+import { buildDynamicCatalog } from '../src/office/layout/furnitureCatalog.js';
+import { CharacterState, Direction, type OfficeLayout } from '../src/office/types.js';
 
 const layout = JSON.parse(
   readFileSync(new URL('../public/assets/escritorio-online-layout.json', import.meta.url), 'utf8'),
@@ -21,14 +16,27 @@ const layout = JSON.parse(
 // Catálogo mínimo: cadeira, 11 mesas e monitor (mesmos tamanhos dos manifest.json).
 beforeAll(() => {
   const peca = (id: string, category: string, w: number, extra = {}) => ({
-    id, label: id, category, width: w * 16, height: w * 16, footprintW: w, footprintH: w, isDesk: category === 'desks', ...extra,
+    id,
+    label: id,
+    category,
+    width: w * 16,
+    height: w * 16,
+    footprintW: w,
+    footprintH: w,
+    isDesk: category === 'desks',
+    ...extra,
   });
   const catalog = [
     peca('CUSHIONED_CHAIR_FRONT', 'chairs', 1, { orientation: 'front' }),
     peca('TEAM_DISPLAY', 'electronics', 2, { canPlaceOnSurfaces: true, backgroundTiles: 1 }),
-    ...Array.from({ length: 11 }, (_, i) => peca('TEAM_DESK_' + String(i + 1).padStart(2, '0'), 'desks', 2)),
+    ...Array.from({ length: 11 }, (_, i) =>
+      peca('TEAM_DESK_' + String(i + 1).padStart(2, '0'), 'desks', 2),
+    ),
   ];
-  buildDynamicCatalog({ catalog, sprites: Object.fromEntries(catalog.map((c) => [c.id, [['#fff']]])) });
+  buildDynamicCatalog({
+    catalog,
+    sprites: Object.fromEntries(catalog.map((c) => [c.id, [['#fff']]])),
+  });
 });
 
 const agora = new Date('2026-12-18T12:00:00Z');
@@ -76,7 +84,9 @@ describe('nosso/estacoes', () => {
     expect(r[0].estacao.chave).toBe('B02');
     expect(r[0].id).toBe(-13);
     expect(r[0].estado).toBe('esperando');
-    expect(ocupantes([], { equipe: [m('A01', 'trabalhando'), m('B12', 'trabalhando')] }, agora)).toEqual([]);
+    expect(
+      ocupantes([], { equipe: [m('A01', 'trabalhando'), m('B12', 'trabalhando')] }, agora),
+    ).toEqual([]);
     expect(ocupantes([], { equipe: [m('B01', 'dormindo')] }, agora)[0].estado).toBe('parado');
   });
 
@@ -94,5 +104,119 @@ describe('nosso/estacoes', () => {
     expect(n.length).toBeLessThanOrEqual(9);
     expect(n.endsWith('.')).toBe(true);
     expect(nomeCurto('')).toBe('');
+  });
+});
+
+describe('nosso/aliados sincronizar', () => {
+  afterEach(() => setModo('pendente'));
+  const hermes = (estado = 'trabalhando') => ({ agente: 'Hermes', estado, em });
+  const b = (estado: string, nome = 'Inanna') => ({
+    equipe: [{ estacao: 'B02', id: 'x', nome, estado }],
+  });
+  const novo = () => new OfficeState(structuredClone(layout));
+  const semChefe = (os: OfficeState) => expect(os.characters.has(-100)).toBe(false);
+
+  it('modo humano: senta Hermes em A03 e Inanna em B02', () => {
+    setModo('humano');
+    const os = novo();
+    sincronizar(os, ocupantes([hermes()], b('esperando'), agora));
+    expect([...os.characters.keys()].sort()).toEqual([-13, -3]);
+    const h = os.characters.get(-3)!;
+    const i = os.characters.get(-13)!;
+    expect([h.seatId, h.palette, h.dir, h.isActive, h.directoryName]).toEqual([
+      'agent-A03',
+      1,
+      Direction.DOWN,
+      true,
+      'Hermes',
+    ]);
+    expect([i.seatId, i.palette, i.dir, i.isActive, i.bubbleType]).toEqual([
+      'agent-B02',
+      4,
+      Direction.DOWN,
+      false,
+      'permission',
+    ]);
+    semChefe(os);
+  });
+
+  it('modo pendente não cria; modo agentes cria igual', () => {
+    const os = novo();
+    sincronizar(os, ocupantes([hermes()], b('esperando'), agora));
+    expect(os.characters.size).toBe(0);
+    setModo('agentes');
+    sincronizar(os, ocupantes([hermes()], b('esperando'), agora));
+    expect([...os.characters.keys()].sort()).toEqual([-13, -3]);
+    semChefe(os);
+  });
+
+  it('layout sem estações não cria nada; nunca senta em sala-16/sala-19', () => {
+    setModo('humano');
+    const vazio = new OfficeState();
+    sincronizar(vazio, ocupantes([hermes()], b('parado'), agora));
+    expect(vazio.characters.size).toBe(0);
+    const os = novo();
+    const todos = ocupantes(
+      [hermes()],
+      {
+        equipe: Array.from({ length: 11 }, (_, k) => ({
+          estacao: 'B' + String(k + 1).padStart(2, '0'),
+          id: 'x',
+          nome: 'N' + k,
+          estado: 'parado',
+        })),
+      },
+      agora,
+    );
+    sincronizar(os, todos);
+    expect(os.characters.size).toBe(12);
+    for (const ch of os.characters.values()) expect(ch.seatId).toMatch(/^agent-[AB]\d\d$/);
+    semChefe(os);
+  });
+
+  it('sai da lista libera a cadeira; volta no mesmo assento', () => {
+    setModo('humano');
+    const os = novo();
+    sincronizar(os, ocupantes([hermes()], null, agora));
+    sincronizar(os, ocupantes([], null, agora));
+    expect(os.characters.has(-3)).toBe(false);
+    expect(os.seats.get('agent-A03')!.assigned).toBe(false);
+    sincronizar(os, ocupantes([hermes()], null, agora));
+    expect(os.characters.get(-3)!.seatId).toBe('agent-A03');
+    expect(os.seats.get('agent-A03')!.assigned).toBe(true);
+  });
+
+  it('trocou o ocupante da estação: boneco recriado com o nome novo', () => {
+    setModo('humano');
+    const os = novo();
+    sincronizar(os, ocupantes([], b('parado'), agora));
+    sincronizar(os, ocupantes([], b('parado', 'Utu'), agora));
+    expect(os.characters.get(-13)!.directoryName).toBe('Utu');
+    expect(os.characters.get(-13)!.seatId).toBe('agent-B02');
+  });
+
+  it('parado não levanta', () => {
+    setModo('humano');
+    const os = novo();
+    sincronizar(os, ocupantes([hermes('parado')], null, agora));
+    for (let i = 0; i < 600; i++) os.update(1);
+    const h = os.characters.get(-3)!;
+    const seat = os.seats.get('agent-A03')!;
+    expect([h.state, h.tileCol, h.tileRow]).toEqual([
+      CharacterState.TYPE,
+      seat.seatCol,
+      seat.seatRow,
+    ]);
+  });
+
+  it('trabalhando que vira parado não levanta; esperando que vira trabalhando limpa o balão', () => {
+    setModo('humano');
+    const os = novo();
+    sincronizar(os, ocupantes([hermes()], b('esperando'), agora));
+    sincronizar(os, ocupantes([hermes('parado')], b('trabalhando'), agora));
+    for (let i = 0; i < 600; i++) os.update(1);
+    expect(os.characters.get(-3)!.state).toBe(CharacterState.TYPE);
+    const i = os.characters.get(-13)!;
+    expect([i.bubbleType, i.isActive]).toEqual([null, true]);
   });
 });

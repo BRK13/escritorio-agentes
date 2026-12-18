@@ -47,7 +47,7 @@ describe('nosso/presenca/pessoas', () => {
 
   it('modo humano: zero bonecos de agente', () => {
     setModo('humano');
-    sincronizar(os, [], new Date());
+    sincronizar(os, []);
     expect(os.characters.size).toBe(0);
     expect(ignorarNoModoHumano('existingAgents')).toBe(true);
     expect(ignorarNoModoHumano('agentCreated')).toBe(true);
@@ -55,17 +55,19 @@ describe('nosso/presenca/pessoas', () => {
     expect(ignorarNoModoHumano('layoutLoaded')).toBe(false);
   });
 
-  it('modo agentes: sincronizar continua criando (modo antigo intacto)', () => {
+  it('modo agentes sem ocupante: nenhum boneco (sai o Chefe)', () => {
     setModo('agentes');
-    sincronizar(os, [], new Date());
-    expect(os.characters.size).toBeGreaterThan(0);
+    sincronizar(os, []);
+    expect(os.characters.size).toBe(0);
   });
 
-  it('varrerAgentes tira agente e deixa pessoa', () => {
+  it('varrerAgentes tira agente e deixa pessoa e estação', () => {
     os.addAgent(1);
+    os.addAgent(-3);
+    os.addAgent(-13);
     aplicarPessoas(os, [pe(0, 23, 7)], null);
     varrerAgentes(os);
-    expect([...os.characters.keys()]).toEqual([idPessoa(0)]);
+    expect([...os.characters.keys()].sort()).toEqual([-13, -3, idPessoa(0)].sort());
   });
 
   it('pessoa entra no tile certo, com nome, sem assento', () => {
