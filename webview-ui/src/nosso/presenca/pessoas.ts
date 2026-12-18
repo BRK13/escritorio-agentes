@@ -3,6 +3,7 @@ import { createCharacter } from '../../office/engine/characters.js';
 import type { OfficeState } from '../../office/engine/officeState.js';
 import { getLoadedCharacterCount } from '../../office/sprites/spriteData.js';
 import { type Character, CharacterState, TILE_SIZE } from '../../office/types.js';
+import { ehNosso } from '../aliados.js';
 import type { Pessoa } from './tipos.js';
 
 export const ID_PESSOA_BASE = 900_000;
@@ -52,10 +53,10 @@ export function aplicarPessoas(os: OfficeState, pessoas: Pessoa[], eu: number | 
   }
 }
 
-/** Remove todo boneco que não é pessoa (agente, sub-agente, aliado, chefe). */
+/** Remove todo boneco que não é pessoa nem estação (agente e sub-agente do servidor). */
 export function varrerAgentes(os: OfficeState): void {
   for (const id of [...os.characters.keys()]) {
-    if (ehPessoa(id)) continue;
+    if (ehPessoa(id) || ehNosso(id)) continue;
     os.removeAgent(id);
     os.characters.delete(id);
   }

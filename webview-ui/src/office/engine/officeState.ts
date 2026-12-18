@@ -111,7 +111,7 @@ export class OfficeState {
   subagentIdMap: Map<string, number> = new Map();
   /** Reverse lookup: sub-agent character ID → parent info */
   subagentMeta: Map<number, { parentAgentId: number; parentToolId: string }> = new Map();
-  private nextSubagentId = -1;
+  private nextSubagentId = -1000; // abaixo dos ids das estações (-1..-22)
   /** Where each sub-agent stood when a resync detached it ("parentId:toolId" →
    *  spot). A sub the resync replay re-creates returns there without a spawn
    *  effect; one it doesn't was stale and stays gone. */

@@ -23,6 +23,7 @@ import {
 import { applyReportedContext } from './contextUsage.js';
 import type { ConfigEscritorio } from './escritorio/config.js';
 import { identificar, WS_CLOSE_SEM_IDENTIDADE } from './escritorio/config.js';
+import { lerEquipe } from './escritorio/equipe.js';
 import { Presenca } from './escritorio/presenca.js';
 import { hookProviderById } from './providers/index.js';
 import { registerTerminalRoutes } from './terminal/terminalRoutes.js';
@@ -164,7 +165,10 @@ export async function createHttpServer(options: HttpServerOptions): Promise<Http
   registerHookRoute(app, options);
   registerUsageRoute(app, options);
   registerWebSocketRoute(app, options, allowedHostnames);
-  if (options.escritorio) registerPresencaRoute(app, options.escritorio);
+  if (options.escritorio) {
+    registerPresencaRoute(app, options.escritorio);
+    registerEquipeRoute(app, options.escritorio);
+  }
   registerTerminalRoutes(app, {
     token: options.token,
     allowedHostnames,
@@ -357,6 +361,14 @@ function registerWebSocketRoute(
 }
 
 // ── Presença (escritório online) ───────────────────────────────
+
+/** Ala B: agentes do OpenBot por estação, lidos do arquivo do exportador a cada pedido. */
+function registerEquipeRoute(app: FastifyInstance, cfg: ConfigEscritorio): void {
+  app.get('/equipe.json', async (_req, reply) => {
+    void reply.header('cache-control', 'no-store');
+    return { equipe: lerEquipe(cfg) };
+  });
+}
 
 /** Quem está no escritório e onde. Sem token: a identidade vem do cabeçalho do
  *  forwardAuth (escritorio/config.ts `identificar`); sem ela, 4401 antes de

@@ -12,17 +12,11 @@ import {
 
 import type { OfficeState } from '../office/engine/officeState.js';
 import { overlayProjection } from '../office/projection.js';
-import { ID_CHEFE, idAliado, sincronizar, tileDaSala } from './aliados.js';
-import {
-  type Aliado,
-  aliadosCompletos,
-  energia,
-  estadoAliado,
-  formatarReais,
-  totalVendasCentavos,
-} from './escritorio.js';
+import { sincronizar } from './aliados.js';
+import { energia, formatarReais, totalVendasCentavos } from './escritorio.js';
+import { ajustePlaca, ocupantes, placaPx } from './estacoes.js';
 import { assinarModo, getModo } from './presenca/modo.js';
-import { useEscritorio } from './useEscritorio.js';
+import { useEquipeB, useEscritorio } from './useEscritorio.js';
 
 interface Props {
   officeState: OfficeState;
@@ -54,6 +48,21 @@ function bipe(): void {
   } catch {
     /* sem áudio liberado: a moeda segue sem som */
   }
+}
+
+const medidas = new Map<string, number>();
+let ctxMedida: CanvasRenderingContext2D | null | undefined;
+/** Largura do texto na fonte da placa (bold 6px Arial), medida a 60 px para não sofrer arredondamento. */
+function medirPlaca(texto: string): number {
+  let w = medidas.get(texto);
+  if (w === undefined) {
+    ctxMedida ??= document.createElement('canvas').getContext('2d');
+    if (!ctxMedida) return texto.length * 4; // sem canvas: estimativa larga, cai na forma curta
+    ctxMedida.font = 'bold 60px Arial, sans-serif';
+    w = ctxMedida.measureText(texto).width / 10;
+    medidas.set(texto, w);
+  }
+  return w;
 }
 
 const rotuloEstado: Record<string, string> = {
@@ -92,13 +101,14 @@ export function NossoEscritorio({
   url,
 }: Props) {
   const { dados, eventos, fora } = useEscritorio(url);
+  const equipeB = useEquipeB();
   const [, tick] = useReducer((n: number) => n + 1, 0);
   const [moedas, setMoedas] = useState<number[]>([]);
   const [partiu, setPartiu] = useState(0);
   const mudo = useRef(false);
   const modo = useSyncExternalStore(assinarModo, getModo); // sincronizar roda de novo quando sai de 'pendente'
 
-  // o motor anima por rAF; aqui só reposicionamos os nomes
+  // o motor anima por rAF; aqui só reposicionamos as placas
   useEffect(() => {
     let id = 0;
     const loop = () => {
@@ -110,8 +120,8 @@ export function NossoEscritorio({
   }, []);
 
   useEffect(() => {
-    sincronizar(officeState, dados?.aliados ?? [], new Date());
-  }, [dados, officeState, modo]);
+    sincronizar(officeState, ocupantes(dados?.aliados ?? [], equipeB, new Date()));
+  }, [dados, equipeB, officeState, modo]);
 
   useEffect(() => {
     if (!eventos) return;
@@ -120,53 +130,53 @@ export function NossoEscritorio({
       const t0 = Date.now();
       setMoedas((m) => [...m, ...eventos.vendasNovas.map((_, i) => t0 + i)]);
       if (!mudo.current) bipe();
-      const alvo = tileDaSala(officeState, 'Vendas');
-      if (alvo) officeState.walkToTile(ID_CHEFE, alvo.col, alvo.row);
-      setTimeout(() => {
-        if (officeState.characters.get(ID_CHEFE)?.seatId) officeState.sendToSeat(ID_CHEFE);
-      }, 20000);
     }
-  }, [eventos, officeState]);
+  }, [eventos]);
 
   const el = containerRef.current;
   const agora = new Date();
-  const lista: Aliado[] = aliadosCompletos(dados?.aliados ?? []);
-  let nomes: ReactNode = null;
+  const lista = ocupantes(dados?.aliados ?? [], equipeB, agora);
+  let placas: ReactNode = null;
   if (el) {
-    const p = overlayProjection(
-      officeState.getLayout(),
-      el.getBoundingClientRect(),
-      zoom,
-      panRef.current,
-      window.devicePixelRatio || 1,
-    );
-    nomes = lista.map((a, i) => {
-      const ch = officeState.characters.get(idAliado(i));
-      if (!ch) return null;
-      const est = estadoAliado(a, agora);
+    const layout = officeState.getLayout();
+    const dpr = window.devicePixelRatio || 1;
+    const p = overlayProjection(layout, el.getBoundingClientRect(), zoom, panRef.current, dpr);
+    // fonte do modelo (6 px de mapa, teto 19) em px de tela: zoom é px do aparelho
+    const fonte6 = Math.min(19, Math.floor(6 * zoom)) / dpr;
+    placas = lista.map((o) => {
+      const r = placaPx(layout, o.estacao.chave);
+      // sem boneco sentado a mesa fica só com o número
+      if (!r || !officeState.characters.has(o.id)) return null;
+      const left = p.toScreenX(r.x);
+      const top = p.toScreenY(r.y);
+      const { texto, fonte } = ajustePlaca(o.nome, medirPlaca);
       return (
         <span
-          key={a.agente}
-          className="n-nome"
-          style={{ left: p.toScreenX(ch.x), top: p.toScreenY(ch.y) - 22 * zoom }}
+          key={o.id}
+          className={`n-placa n-ala-${o.estacao.ala}`}
+          title={o.nome}
+          style={{
+            left,
+            top,
+            width: p.toScreenX(r.x + r.w) - left,
+            height: p.toScreenY(r.y + r.h) - top,
+            fontSize: (fonte6 * fonte) / 6,
+          }}
         >
-          {a.agente}
-          {est === 'cochilando' ? ' zZ' : ''}
+          {texto}
         </span>
       );
     });
   }
 
   const vendas = dados?.vendas_hoje ?? [];
-  const ali =
-    selecionado != null && selecionado <= -1 && selecionado >= -11 ? lista[-selecionado - 1] : null;
+  const ali = lista.find((o) => o.id === selecionado);
   const trem = dados?.trem;
   const gem = dados?.gemini;
-  const cartaoChefe = selecionado === ID_CHEFE;
 
   return (
     <div className="nosso" data-testid="nosso">
-      {nomes}
+      {placas}
       <div className="n-top">
         <span className="n-box" data-testid="moeda-total">
           Hoje {formatarReais(totalVendasCentavos(vendas))} · {vendas.length}{' '}
@@ -223,38 +233,33 @@ export function NossoEscritorio({
             : 'sem trem na estação'}
         </span>
       </div>
-      {(ali || cartaoChefe) && (
+      {ali && (
         <div className="n-box n-cartao" data-testid="cartao">
-          {ali ? (
+          <strong>{ali.nome}</strong> · {rotuloEstado[ali.estado]}
+          {ali.aliado ? (
             <>
-              <strong>{ali.agente}</strong> · {rotuloEstado[estadoAliado(ali, agora)]}
-              <div>{ali.tarefa || 'sem tarefa informada'}</div>
-              {ali.issue ? (
+              <div>{ali.aliado.tarefa || 'sem tarefa informada'}</div>
+              {ali.aliado.issue ? (
                 <div>
-                  <a href={ali.issue.url} target="_blank" rel="noreferrer">
-                    {ali.issue.id}
+                  <a href={ali.aliado.issue.url} target="_blank" rel="noreferrer">
+                    {ali.aliado.issue.id}
                   </a>
                 </div>
               ) : null}
-              {ali.pr ? (
+              {ali.aliado.pr ? (
                 <div>
-                  <a href={ali.pr.url} target="_blank" rel="noreferrer">
-                    PR #{ali.pr.numero}
+                  <a href={ali.aliado.pr.url} target="_blank" rel="noreferrer">
+                    PR #{ali.aliado.pr.numero}
                   </a>
                 </div>
               ) : null}
               <div className="n-aviso">
-                {ali.recado
-                  ? `último recado: ${ali.recado}`
+                {ali.aliado.recado
+                  ? `último recado: ${ali.aliado.recado}`
                   : `recados 24h (casa do Lucas): ${dados?.lucas.recados_24h ?? 0}`}
               </div>
             </>
-          ) : (
-            <>
-              <strong>Chefe (orquestrador)</strong>
-              <div>fila: {dados?.fila ?? 0}</div>
-            </>
-          )}
+          ) : null}
           <button type="button" className="n-btn" onClick={onFechar}>
             fechar
           </button>

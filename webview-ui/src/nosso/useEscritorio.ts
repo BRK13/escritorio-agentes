@@ -48,3 +48,28 @@ export function useEscritorio(
   }, [url, intervaloMs]);
   return estado;
 }
+
+/** Ala B (relativo ao app, que roda sob /escritorio/): corpo cru da última leitura boa; null antes e em erro. */
+export function useEquipeB(url = './equipe.json', intervaloMs: number = INTERVALO_MS): unknown {
+  const [corpo, setCorpo] = useState<unknown>(null);
+  useEffect(() => {
+    let vivo = true;
+    const ler = async () => {
+      try {
+        const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+        if (!r.ok) throw new Error(String(r.status));
+        const novo: unknown = await r.json();
+        if (vivo) setCorpo(novo);
+      } catch {
+        // mantém o último dado: o servidor já marca todos parados se o arquivo do exportador estiver velho
+      }
+    };
+    void ler();
+    const t = setInterval(() => void ler(), intervaloMs);
+    return () => {
+      vivo = false;
+      clearInterval(t);
+    };
+  }, [url, intervaloMs]);
+  return corpo;
+}
