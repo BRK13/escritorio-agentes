@@ -196,4 +196,29 @@ describe('escritório online: /ws/presenca e /ws no modo humano', () => {
     store.set(1, { id: 1 } as AgentState);
     expect(await esperar(c, (m) => m.type === 'agentCreated')).not.toBeNull();
   });
+
+  it('/equipe.json: serve a ala B com escritorio; sem a opção não é JSON de equipe', async () => {
+    const arq = path.join(tmpBase, 'equipe.json');
+    fs.writeFileSync(
+      arq,
+      JSON.stringify({ em: new Date().toISOString(), agentes: [{ id: 'a', nome: 'Alfa', estado: 'esperando' }] }),
+    );
+    const c = lerConfigEscritorio({
+      ESCRITORIO_MODO: 'humano',
+      ESCRITORIO_EQUIPE_B: 'a',
+      ESCRITORIO_EQUIPE_ARQUIVO: arq,
+    })!;
+    const port = await subir(c);
+    const r = await fetch(`http://127.0.0.1:${port.toString()}/equipe.json`);
+    expect(r.headers.get('cache-control')).toBe('no-store');
+    expect(await r.json()).toEqual({
+      equipe: [{ estacao: 'B01', id: 'a', nome: 'Alfa', estado: 'esperando' }],
+    });
+
+    server.stop();
+    server = new PixelAgentsServer();
+    const p2 = (await server.start({ embedded: false, store })).port;
+    const r2 = await fetch(`http://127.0.0.1:${p2.toString()}/equipe.json`);
+    expect(await r2.text()).not.toContain('"equipe"');
+  });
 });

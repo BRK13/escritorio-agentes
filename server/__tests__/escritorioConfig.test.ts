@@ -62,4 +62,13 @@ describe('identificar', () => {
       }),
     ).toBeNull();
   });
+
+  it('pessoas com índices exclusivos: Bruno 0, Lucas 5', () => {
+    const t = lerConfigEscritorio({
+      ESCRITORIO_MODO: 'humano',
+      ESCRITORIO_PESSOAS: 'b@x.test=Bruno:Bruno:0,l@x.test=Lucas:Lucas:5',
+    })!;
+    expect(t.pessoas.get('b@x.test')?.boneco).toBe(0);
+    expect(t.pessoas.get('l@x.test')?.boneco).toBe(5);
+  });
 });

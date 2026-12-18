@@ -20,6 +20,8 @@ export interface ConfigEscritorio {
   meet: string; // link fixo do Google Meet; '' = sem reunião configurada
   identidadeTeste: boolean;
   layout: Record<string, unknown> | null; // null aqui; o cli.ts preenche
+  equipeB: readonly string[]; // ESCRITORIO_EQUIPE_B: ids do OpenBot por vírgula; posição = B01..B11; vazio = mesa vazia
+  equipeArquivo: string; // ESCRITORIO_EQUIPE_ARQUIVO (saída do exportador); '' = sem ala B
 }
 
 // só o Meet: o cliente abre este link numa aba nova
@@ -59,6 +61,8 @@ export function lerConfigEscritorio(env: NodeJS.ProcessEnv): ConfigEscritorio | 
     meet,
     identidadeTeste: env.ESCRITORIO_IDENTIDADE_TESTE === '1',
     layout: null,
+    equipeB: env.ESCRITORIO_EQUIPE_B ? env.ESCRITORIO_EQUIPE_B.split(',').map((x) => x.trim()) : [],
+    equipeArquivo: env.ESCRITORIO_EQUIPE_ARQUIVO?.trim() ?? '',
   };
 }
 
