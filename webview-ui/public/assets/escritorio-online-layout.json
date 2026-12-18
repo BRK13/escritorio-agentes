@@ -2,7 +2,7 @@
   "version": 1,
   "cols": 29,
   "rows": 13,
-  "layoutRevision": 2,
+  "layoutRevision": 3,
   "tiles": [
     255,
     255,
@@ -2889,13 +2889,13 @@
     },
     {
       "uid": "sala-02",
-      "type": "DOUBLE_BOOKSHELF",
+      "type": "WHITEBOARD",
       "col": 2,
       "row": 0
     },
     {
       "uid": "sala-03",
-      "type": "LARGE_PAINTING",
+      "type": "NEON_PEAKS",
       "col": 5,
       "row": 0
     },
@@ -2913,14 +2913,14 @@
     },
     {
       "uid": "sala-06",
-      "type": "WHITEBOARD",
-      "col": 13,
+      "type": "LED_BAY",
+      "col": 12,
       "row": 0
     },
     {
       "uid": "sala-07",
       "type": "CLOCK",
-      "col": 16,
+      "col": 17,
       "row": 0
     },
     {
@@ -2937,14 +2937,8 @@
     },
     {
       "uid": "sala-10",
-      "type": "SMALL_PAINTING",
-      "col": 22,
-      "row": 0
-    },
-    {
-      "uid": "sala-11",
-      "type": "SMALL_PAINTING_2",
-      "col": 23,
+      "type": "TROPHY_SHELF",
+      "col": 21,
       "row": 0
     },
     {
@@ -2961,21 +2955,21 @@
     },
     {
       "uid": "sala-14",
-      "type": "DESK_FRONT",
+      "type": "WORK_DESK",
       "col": 3,
-      "row": 3
+      "row": 4
     },
     {
       "uid": "sala-15",
-      "type": "PC_FRONT_OFF",
+      "type": "MONITOR_WIDE",
       "col": 4,
-      "row": 3
+      "row": 4
     },
     {
       "uid": "sala-16",
-      "type": "CUSHIONED_CHAIR_BACK",
+      "type": "CUSHIONED_CHAIR_FRONT",
       "col": 4,
-      "row": 5,
+      "row": 3,
       "color": {
         "h": 215,
         "s": 55,
@@ -2986,21 +2980,21 @@
     },
     {
       "uid": "sala-17",
-      "type": "DESK_FRONT",
+      "type": "WORK_DESK",
       "col": 23,
-      "row": 3
+      "row": 4
     },
     {
       "uid": "sala-18",
-      "type": "PC_FRONT_OFF",
+      "type": "NOTEBOOK_GRAPHITE",
       "col": 24,
-      "row": 3
+      "row": 4
     },
     {
       "uid": "sala-19",
-      "type": "CUSHIONED_CHAIR_BACK",
+      "type": "CUSHIONED_CHAIR_FRONT",
       "col": 24,
-      "row": 5,
+      "row": 3,
       "color": {
         "h": 23,
         "s": 55,
@@ -3097,43 +3091,19 @@
     },
     {
       "uid": "sala-32",
-      "type": "SMALL_TABLE_FRONT",
-      "col": 6,
-      "row": 9
-    },
-    {
-      "uid": "sala-33",
-      "type": "COFFEE",
-      "col": 6,
-      "row": 10
-    },
-    {
-      "uid": "sala-34",
-      "type": "PLANT",
-      "col": 8,
+      "type": "FOOSBALL",
+      "col": 5,
       "row": 9
     },
     {
       "uid": "sala-35",
-      "type": "SMALL_TABLE_FRONT",
-      "col": 21,
-      "row": 9
-    },
-    {
-      "uid": "sala-36",
-      "type": "COFFEE",
-      "col": 21,
-      "row": 10
-    },
-    {
-      "uid": "sala-37",
-      "type": "CACTUS",
+      "type": "FLOOR_LAMP",
       "col": 20,
-      "row": 9
+      "row": 8
     },
     {
       "uid": "sala-38",
-      "type": "PLANT",
+      "type": "KITCHEN_FRIDGE",
       "col": 10,
       "row": 2
     },
@@ -3159,13 +3129,13 @@
       "uid": "sala-42",
       "type": "CUSHIONED_CHAIR_FRONT",
       "col": 13,
-      "row": 4
+      "row": 5
     },
     {
       "uid": "sala-43",
       "type": "CUSHIONED_CHAIR_FRONT",
       "col": 15,
-      "row": 4
+      "row": 5
     },
     {
       "uid": "sala-44",
@@ -3196,6 +3166,48 @@
       "type": "CUSHIONED_CHAIR_BACK",
       "col": 15,
       "row": 9
+    },
+    {
+      "uid": "sala-49",
+      "type": "MACBOOK_SILVER",
+      "col": 3,
+      "row": 4
+    },
+    {
+      "uid": "sala-50",
+      "type": "MONITOR_PORTRAIT",
+      "col": 23,
+      "row": 4
+    },
+    {
+      "uid": "sala-51",
+      "type": "MONITOR_PORTRAIT",
+      "col": 25,
+      "row": 4
+    },
+    {
+      "uid": "sala-52",
+      "type": "KITCHEN_COUNTER",
+      "col": 11,
+      "row": 2
+    },
+    {
+      "uid": "sala-53",
+      "type": "ESPRESSO",
+      "col": 11,
+      "row": 2
+    },
+    {
+      "uid": "sala-54",
+      "type": "COFFEE",
+      "col": 12,
+      "row": 3
+    },
+    {
+      "uid": "sala-55",
+      "type": "POUF",
+      "col": 21,
+      "row": 10
     }
   ],
   "areas": [
