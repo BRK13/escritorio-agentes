@@ -114,7 +114,7 @@ describe('escritório online: /ws/presenca e /ws no modo humano', () => {
     expect(c.accepted).toBe(true);
     expect(c.msgs[0]).toEqual({
       type: 'ola',
-      eu: { n: 0, nome: 'Bruno', sala: 'Bruno' },
+      eu: { n: 0, nome: 'Bruno', sala: 'Bruno', boneco: 0 },
       meet: 'https://meet.google.com/abc-defg-hij',
     });
     expect(c.msgs[1]).toEqual({ type: 'pessoas', pessoas: [] });
@@ -164,7 +164,7 @@ describe('escritório online: /ws/presenca e /ws no modo humano', () => {
     );
     expect(comBruno).toEqual({
       type: 'pessoas',
-      pessoas: [{ n: 0, nome: 'Bruno', sala: 'Bruno', col: 23, row: 7 }],
+      pessoas: [{ n: 0, nome: 'Bruno', sala: 'Bruno', boneco: 0, col: 23, row: 7 }],
     });
     expect(b.socket.readyState).toBe(WebSocket.OPEN);
 

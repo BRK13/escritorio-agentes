@@ -11,6 +11,7 @@ export interface PessoaCfg {
   n: number;
   nome: string;
   sala: string;
+  boneco: number; // índice do personagem (core/src/defaultCharacterProfiles.ts); cada pessoa escolhe o seu
 }
 
 export interface ConfigEscritorio {
@@ -24,17 +25,21 @@ export interface ConfigEscritorio {
 // só o Meet: o cliente abre este link numa aba nova
 const MEET_VALIDO = /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/;
 
-/** `email=Nome:sala,...`; entrada sem `=` ou sem `:` é pulada e `n` conta só as válidas. */
+/**
+ * `email=Nome:sala[:boneco],...`; entrada sem `=` ou sem `:` é pulada e `n` conta só as válidas.
+ * `boneco` = índice do personagem (0 Suit, 1 Dress, 2 Spike, 3 Aura, 4 Tidy, 5 Bob); ausente ou inválido = `n`.
+ */
 function lerPessoas(texto: string): Map<string, PessoaCfg> {
   const pessoas = new Map<string, PessoaCfg>();
   for (const item of texto.split(',')) {
     const [email, resto] = item.split('=', 2);
-    const [nome, sala] = (resto ?? '').split(':', 2);
+    const [nome, sala, boneco] = (resto ?? '').split(':', 3);
     if (!email?.trim() || !nome?.trim() || !sala?.trim()) continue;
     pessoas.set(email.trim().toLowerCase(), {
       n: pessoas.size,
       nome: nome.trim(),
       sala: sala.trim(),
+      boneco: /^\d{1,2}$/.test(boneco?.trim() ?? '') ? Number(boneco!.trim()) : pessoas.size,
     });
   }
   return pessoas;

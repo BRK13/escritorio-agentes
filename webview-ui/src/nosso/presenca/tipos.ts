@@ -2,6 +2,7 @@ export interface Pessoa {
   n: number;
   nome: string;
   sala: string;
+  boneco?: number; // índice do personagem escolhido; ausente = n
   col: number;
   row: number;
 }
