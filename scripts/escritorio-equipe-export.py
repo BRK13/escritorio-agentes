@@ -10,19 +10,17 @@ from datetime import datetime, timezone
 DB = os.environ.get("OPENBOT_DB", "/home/orq/.config/OpenBot/openbot.db")
 
 
-def estado(statuses):
-    s = set(statuses)
-    return "trabalhando" if "running" in s else "esperando" if "waiting" in s else "parado"
+def estado(rodando, esperando):
+    return "trabalhando" if rodando else "esperando" if esperando else "parado"
 
 
 def ler():
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     try:
-        por = {}
-        for aid, st in con.execute("select recipient_agent_id, status from projection_deliveries "
-                                   "where status in ('running','waiting')"):
-            por.setdefault(aid, []).append(st)
-        return [{"id": aid, "nome": nome, "estado": estado(por.get(aid, []))}
+        rodando = {r[0] for r in con.execute(
+            "select recipient_agent_id from projection_deliveries where status='running'")}
+        esperando = {r[0] for r in con.execute("select agent_id from agent_waits where woken_at is null")}
+        return [{"id": aid, "nome": nome, "estado": estado(aid in rodando, aid in esperando)}
                 for aid, nome in con.execute("select agent_id, agent_json->>'name' from projection_agents")]
     finally:
         con.close()
@@ -30,9 +28,9 @@ def ler():
 
 def main():
     if sys.argv[1:] == ["--teste"]:
-        assert estado([]) == "parado"
-        assert estado(["waiting", "done"]) == "esperando"
-        assert estado(["waiting", "running"]) == "trabalhando"
+        assert estado(False, False) == "parado"
+        assert estado(False, True) == "esperando"
+        assert estado(True, True) == "trabalhando"
         print("ok")
         return
     if len(sys.argv) != 2:
