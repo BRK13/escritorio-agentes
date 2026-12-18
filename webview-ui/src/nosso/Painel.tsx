@@ -13,8 +13,8 @@ import {
 import type { OfficeState } from '../office/engine/officeState.js';
 import { overlayProjection } from '../office/projection.js';
 import { sincronizar } from './aliados.js';
-import { energia, estadoAliado, formatarReais, totalVendasCentavos } from './escritorio.js';
-import { ocupantes } from './estacoes.js';
+import { energia, formatarReais, totalVendasCentavos } from './escritorio.js';
+import { nomeCurto, ocupantes, placaPx } from './estacoes.js';
 import { assinarModo, getModo } from './presenca/modo.js';
 import { useEquipeB, useEscritorio } from './useEscritorio.js';
 
@@ -93,7 +93,7 @@ export function NossoEscritorio({
   const mudo = useRef(false);
   const modo = useSyncExternalStore(assinarModo, getModo); // sincronizar roda de novo quando sai de 'pendente'
 
-  // o motor anima por rAF; aqui só reposicionamos os nomes
+  // o motor anima por rAF; aqui só reposicionamos as placas
   useEffect(() => {
     let id = 0;
     const loop = () => {
@@ -121,39 +121,46 @@ export function NossoEscritorio({
   const el = containerRef.current;
   const agora = new Date();
   const lista = ocupantes(dados?.aliados ?? [], equipeB, agora);
-  let nomes: ReactNode = null;
+  let placas: ReactNode = null;
   if (el) {
-    const p = overlayProjection(
-      officeState.getLayout(),
-      el.getBoundingClientRect(),
-      zoom,
-      panRef.current,
-      window.devicePixelRatio || 1,
-    );
-    nomes = lista.map((o) => {
-      const ch = officeState.characters.get(o.id);
-      if (!ch) return null;
+    const layout = officeState.getLayout();
+    const dpr = window.devicePixelRatio || 1;
+    const p = overlayProjection(layout, el.getBoundingClientRect(), zoom, panRef.current, dpr);
+    // fonte do modelo (6 px de mapa, teto 19) em px de tela: zoom é px do aparelho
+    const fontSize = Math.min(19, Math.floor(6 * zoom)) / dpr;
+    placas = lista.map((o) => {
+      const r = placaPx(layout, o.estacao.chave);
+      // sem boneco sentado a mesa fica só com o número
+      if (!r || !officeState.characters.has(o.id)) return null;
+      const left = p.toScreenX(r.x);
+      const top = p.toScreenY(r.y);
       return (
         <span
           key={o.id}
-          className="n-nome"
-          style={{ left: p.toScreenX(ch.x), top: p.toScreenY(ch.y) - 22 * zoom }}
+          className={`n-placa n-ala-${o.estacao.ala}`}
+          title={o.nome}
+          style={{
+            left,
+            top,
+            width: p.toScreenX(r.x + r.w) - left,
+            height: p.toScreenY(r.y + r.h) - top,
+            fontSize,
+          }}
         >
-          {o.nome}
-          {o.estado === 'cochilando' ? ' zZ' : ''}
+          {nomeCurto(o.nome)}
         </span>
       );
     });
   }
 
   const vendas = dados?.vendas_hoje ?? [];
-  const ali = lista.find((o) => o.id === selecionado)?.aliado;
+  const ali = lista.find((o) => o.id === selecionado);
   const trem = dados?.trem;
   const gem = dados?.gemini;
 
   return (
     <div className="nosso" data-testid="nosso">
-      {nomes}
+      {placas}
       <div className="n-top">
         <span className="n-box" data-testid="moeda-total">
           Hoje {formatarReais(totalVendasCentavos(vendas))} · {vendas.length}{' '}
@@ -212,29 +219,31 @@ export function NossoEscritorio({
       </div>
       {ali && (
         <div className="n-box n-cartao" data-testid="cartao">
-          <>
-            <strong>{ali.agente}</strong> · {rotuloEstado[estadoAliado(ali, agora)]}
-            <div>{ali.tarefa || 'sem tarefa informada'}</div>
-            {ali.issue ? (
-              <div>
-                <a href={ali.issue.url} target="_blank" rel="noreferrer">
-                  {ali.issue.id}
-                </a>
+          <strong>{ali.nome}</strong> · {rotuloEstado[ali.estado]}
+          {ali.aliado ? (
+            <>
+              <div>{ali.aliado.tarefa || 'sem tarefa informada'}</div>
+              {ali.aliado.issue ? (
+                <div>
+                  <a href={ali.aliado.issue.url} target="_blank" rel="noreferrer">
+                    {ali.aliado.issue.id}
+                  </a>
+                </div>
+              ) : null}
+              {ali.aliado.pr ? (
+                <div>
+                  <a href={ali.aliado.pr.url} target="_blank" rel="noreferrer">
+                    PR #{ali.aliado.pr.numero}
+                  </a>
+                </div>
+              ) : null}
+              <div className="n-aviso">
+                {ali.aliado.recado
+                  ? `último recado: ${ali.aliado.recado}`
+                  : `recados 24h (casa do Lucas): ${dados?.lucas.recados_24h ?? 0}`}
               </div>
-            ) : null}
-            {ali.pr ? (
-              <div>
-                <a href={ali.pr.url} target="_blank" rel="noreferrer">
-                  PR #{ali.pr.numero}
-                </a>
-              </div>
-            ) : null}
-            <div className="n-aviso">
-              {ali.recado
-                ? `último recado: ${ali.recado}`
-                : `recados 24h (casa do Lucas): ${dados?.lucas.recados_24h ?? 0}`}
-            </div>
-          </>
+            </>
+          ) : null}
           <button type="button" className="n-btn" onClick={onFechar}>
             fechar
           </button>

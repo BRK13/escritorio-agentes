@@ -40,6 +40,7 @@ import { useMobileMenu } from './mobile/useMobileMenu.js';
 import { useMobileShell } from './mobile/useMobileShell.js';
 import { MusicPlayer } from './music/MusicPlayer.js';
 import { ehNosso } from './nosso/aliados.js';
+import { IDS_EQUIPE } from './nosso/estacoes.js';
 import { NossoEscritorio } from './nosso/Painel.js';
 import { PresencaEscritorio } from './nosso/presenca/Presenca.js';
 import { usePresenca } from './nosso/presenca/usePresenca.js';
@@ -386,7 +387,7 @@ function App() {
   const presenca = usePresenca(getOfficeState(), layoutReady);
   const handleClick = useCallback(
     (agentId: number) => {
-      // Bonecos nossos (casa aliada, chefe): cartão próprio, sem terminal.
+      // Bonecos das estações: cartão próprio, sem terminal.
       if (ehNosso(agentId)) {
         setNossoSel(agentId);
         return;
@@ -689,7 +690,7 @@ function App() {
           <div className="absolute inset-0 z-0 pointer-events-none">
             <ToolOverlay
               officeState={officeState}
-              agents={agents}
+              agents={[...agents, ...IDS_EQUIPE]}
               agentTools={agentTools}
               subagentTools={subagentTools}
               subagentCharacters={subagentCharacters}

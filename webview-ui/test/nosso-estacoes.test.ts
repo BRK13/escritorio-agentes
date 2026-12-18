@@ -3,7 +3,14 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { sincronizar } from '../src/nosso/aliados.js';
-import { ESTACOES, idDaEstacao, IDS_EQUIPE, nomeCurto, ocupantes } from '../src/nosso/estacoes.js';
+import {
+  ESTACOES,
+  idDaEstacao,
+  IDS_EQUIPE,
+  nomeCurto,
+  ocupantes,
+  placaPx,
+} from '../src/nosso/estacoes.js';
 import { setModo } from '../src/nosso/presenca/modo.js';
 import { OfficeState } from '../src/office/engine/officeState.js';
 import { buildDynamicCatalog } from '../src/office/layout/furnitureCatalog.js';
@@ -96,6 +103,12 @@ describe('nosso/estacoes', () => {
     const depois = ocupantes([h], null, agora);
     expect(antes.find((o) => o.nome === 'Hermes')?.id).toBe(depois[0].id);
     expect(depois[0].estacao.chave).toBe('A03');
+  });
+
+  it('placaPx: 28 x 7 a partir de (2, 18) da mesa', () => {
+    expect(placaPx(layout, 'A01')).toEqual({ x: 1 * 16 + 2, y: 16 * 16 + 18, w: 28, h: 7 });
+    expect(placaPx(layout, 'B11')).toEqual({ x: 23 * 16 + 2, y: 26 * 16 + 18, w: 28, h: 7 });
+    expect(placaPx(layout, 'Z99')).toBeNull();
   });
 
   it('nomeCurto', () => {

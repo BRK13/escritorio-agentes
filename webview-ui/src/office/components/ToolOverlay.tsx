@@ -19,6 +19,7 @@ import {
   TOOL_OVERLAY_VERTICAL_OFFSET,
 } from '../../constants.js';
 import type { SubagentCharacter } from '../../hooks/useExtensionMessages.js';
+import { ehNosso } from '../../nosso/aliados.js';
 import { ContextBar } from '../ContextBar.js';
 import { contextLeft } from '../contextGauge.js';
 import type { OfficeState } from '../engine/officeState.js';
@@ -196,8 +197,8 @@ export function ToolOverlay({
         }
 
         // Only show the label for hovered or selected agents (unless
-        // always-show is on) — the bubble renders regardless.
-        if (!alwaysShowOverlay && !isSelected && !isHovered) {
+        // always-show is on) — the bubble renders regardless. Estação nossa: só o balão (o nome é a placa).
+        if ((!alwaysShowOverlay && !isSelected && !isHovered) || ehNosso(id)) {
           return bubbleNode && <Fragment key={id}>{bubbleNode}</Fragment>;
         }
 

@@ -1,4 +1,5 @@
-import { type Aliado, type EstadoBoneco, estadoAliado, NOMES_ALIADOS } from './escritorio.js';
+import { type OfficeLayout, TILE_SIZE } from '../office/types.js';
+import { type Aliado, estadoAliado, type EstadoBoneco, NOMES_ALIADOS } from './escritorio.js';
 
 export interface Estacao {
   chave: string;
@@ -46,7 +47,13 @@ export function ocupantes(aliados: Aliado[], equipeB: unknown, agora: Date): Ocu
     const i = (NOMES_ALIADOS as readonly string[]).indexOf(a.agente);
     if (i < 0) continue;
     const estacao = ESTACOES[i];
-    out.push({ estacao, id: idDaEstacao(estacao.chave), nome: a.agente, estado: estadoAliado(a, agora), aliado: a });
+    out.push({
+      estacao,
+      id: idDaEstacao(estacao.chave),
+      nome: a.agente,
+      estado: estadoAliado(a, agora),
+      aliado: a,
+    });
   }
   const lista = (equipeB as { equipe?: unknown } | null | undefined)?.equipe;
   if (!Array.isArray(lista)) return out;
@@ -62,4 +69,14 @@ export function ocupantes(aliados: Aliado[], equipeB: unknown, agora: Date): Ocu
 }
 
 /** Até 9 caracteres inteiro; acima, 8 + ponto (cabe na placa de 28 px). */
-export const nomeCurto = (nome: string): string => (nome.length <= 9 ? nome : nome.slice(0, 8) + '.');
+export const nomeCurto = (nome: string): string =>
+  nome.length <= 9 ? nome : nome.slice(0, 8) + '.';
+
+/** Área da placa de nome (px de mapa): 28 x 7 a partir de (2, 18) do desenho da mesa; null sem a mesa. */
+export function placaPx(
+  layout: OfficeLayout,
+  chave: string,
+): { x: number; y: number; w: 28; h: 7 } | null {
+  const mesa = layout.furniture.find((f) => f.uid === 'desk-' + chave);
+  return mesa ? { x: mesa.col * TILE_SIZE + 2, y: mesa.row * TILE_SIZE + 18, w: 28, h: 7 } : null;
+}
