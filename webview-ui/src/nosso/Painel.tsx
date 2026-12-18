@@ -196,11 +196,7 @@ export function NossoEscritorio({
           ) : null}
           {dados ? <span>· fila {dados.fila}</span> : null}
         </span>
-        {(dados?.alertas ?? []).slice(0, 4).map((a) => (
-          <span key={a.id} className="n-sirene" role="alert">
-            ! {a.titulo}
-          </span>
-        ))}
+        {/* alerta técnico do hub não aparece no escritório (vai ao gerente, não ao Bruno) */}
         {fora ? (
           <span className="n-box n-aviso" role="status">
             hub fora do ar: dados parados
