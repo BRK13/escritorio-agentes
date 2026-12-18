@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { OfficeState } from '../../office/engine/officeState.js';
 import { isBrowserRuntime } from '../../runtime.js';
 import { webSocketPath } from '../../transport/webSocketPath.js';
+import { liberarAssentos } from './assentos.js';
 import { setModo } from './modo.js';
 import { aplicarPessoas, chegada, deltaDaTecla, idPessoa, varrerAgentes } from './pessoas.js';
 import type { Pessoa } from './tipos.js';
@@ -89,6 +90,7 @@ export function usePresenca(os: OfficeState, layoutPronto: boolean): EstadoPrese
               enviarMover(ws, t.col, t.row);
             }
           }
+          liberarAssentos(os); // rebuildFromLayout (layoutLoaded, editor) bloqueia os assentos de novo
           aplicarPessoas(os, extra ? [...lista, extra] : lista, n);
           setPessoas(lista);
         }
@@ -115,7 +117,9 @@ export function usePresenca(os: OfficeState, layoutPronto: boolean): EstadoPrese
 
   const andarPara = useCallback(
     (col: number, row: number) => {
-      if (eu && os.walkToTile(idPessoa(eu.n), col, row)) enviarMover(wsRef.current, col, row);
+      if (!eu) return;
+      liberarAssentos(os);
+      if (os.walkToTile(idPessoa(eu.n), col, row)) enviarMover(wsRef.current, col, row);
     },
     [eu, os],
   );
